@@ -56,7 +56,8 @@ export default async function ProductCategoryPage(props: {
   const sort = (searchParams?.sort as string) || undefined;
   const pageParam = searchParams?.page;
   const page = typeof pageParam === "string" ? parseInt(pageParam, 10) || 1 : 1;
-  const [collection, { products, totalPages }] = await Promise.all([
+
+          const [collection, { products, totalPages }] = await Promise.all([
     getCollection(params.slug),
     getCollectionProducts({
       collection: params.slug,
@@ -66,28 +67,44 @@ export default async function ProductCategoryPage(props: {
     }),
   ]);
 
+  if (!collection) return notFound();
+
   return (
     <>
-      <div className="mb-6 flex min-w-0 items-end gap-2 border-b border-neutral-100 pb-4 sm:items-center sm:gap-3">
-        <div className="flex min-w-0 flex-1 flex-col gap-0.5 sm:flex-row sm:items-center sm:gap-3">
-          <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: collection?.title || "Category" }]} />
-          <h1 className="truncate text-xl font-bold text-neutral-900 sm:text-2xl">{collection?.title || "Category"}</h1>
-        </div>
-        <div className="flex-none">
-          <FilterList list={sorting} title="Sort by" horizontal />
+      {/* Toolbar section with subtle background - compact version */}
+      <div className="sticky-toolbar bg-gradient-to-b from-neutral-100/70 to-neutral-50 border-b border-neutral-200 shadow-lg">
+        <div className="mx-auto max-w-(--breakpoint-2xl) px-4 py-1.5 sm:py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="sm:hidden">
+                <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: collection?.title || "Category" }]} titleOnMobile />
+              </div>
+              <div className="hidden items-center gap-3 sm:flex">
+                <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: collection?.title || "Category" }]} />
+                <h1 className="truncate text-lg font-bold sm:text-2xl">{collection?.title || "Category"}</h1>
+              </div>
+            </div>
+            <div className="flex-none">
+              <FilterList list={sorting} title="Sort by" horizontal />
+            </div>
+          </div>
         </div>
       </div>
-      {products.length === 0 ? (
-        <p className="py-3 text-lg text-neutral-900">{`No products found in this category`}</p>
-      ) : (
-        <>
 
-          <Grid className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5">
-            <ProductGridItems products={products} />
-          </Grid>
-          <Pagination page={page} totalPages={totalPages} />
-        </>
-      )}
+      {/* Products section */}
+      <div className="mx-auto max-w-(--breakpoint-2xl) px-4 pb-4">
+        {products.length === 0 ? (
+          <p className="py-3 text-lg">{`No products found in this collection`}</p>
+        ) : (
+          <>
+            <Grid className="mt-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5">
+              <ProductGridItems products={products} />
+            </Grid>
+            <Pagination page={page} totalPages={totalPages} />
+          </>
+        )}
+      </div>
     </>
   );
 }
+

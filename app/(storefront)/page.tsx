@@ -7,8 +7,7 @@ import { getAllCategories } from "lib/storefront/categories";
 import { getProducts } from "lib/storefront/products";
 import { getStoreSettings } from "lib/storefront/settings";
 import { baseUrl } from "lib/utils";
-
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata() {
   try {
@@ -74,7 +73,7 @@ export default async function HomePage() {
   const initialData: Record<string, any> = {};
   await Promise.all(
     categories.map(async (cat) => {
-      const result = await getProducts({ category: cat.handle, limit: 6, page: 1 });
+      const result = await getProducts({ category: cat.handle, limit: 6, page: 1, includeTotal: false });
       initialData[cat.handle] = result;
     })
   );
@@ -101,7 +100,6 @@ export default async function HomePage() {
       <HeroSection categories={categorySummaries} />
       <CategoryCircles categories={categorySummaries} />
       <CategorySections
-
         categories={categoriesWithProducts.map((c) => ({ slug: c.handle, name: c.title, description: c.description }))}
         initialData={initialData}
       />
@@ -109,3 +107,4 @@ export default async function HomePage() {
     </>
   );
 }
+

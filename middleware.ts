@@ -1,38 +1,31 @@
-import type { NextRequest } from "next/server";
+import NextAuth from "next-auth";
+import type { NextFetchEvent, NextMiddleware, NextRequest } from "next/server";
 import { NextResponse } from "next/server";
+import { authConfig } from "./auth.config";
 
-function getTokenFromCookie(req: NextRequest): string | null {
-  const token = req.cookies.get("authjs.session-token")?.value
-    || req.cookies.get("__Secure-authjs.session-token")?.value
-    || req.cookies.get("next-auth.session-token")?.value
-    || req.cookies.get("__Secure-next-auth.session-token")?.value;
-  return token || null;
-}
+const { auth } = NextAuth(authConfig);
 
-export function middleware(req: NextRequest) {
-  const { nextUrl } = req;
-  const isAdminRoute = nextUrl.pathname.startsWith("/admin");
-  const isLoginPage = nextUrl.pathname === "/admin/login";
-  const isApiAuthRoute = nextUrl.pathname.startsWith("/api/auth");
+const nextAuthMiddleware: NextMiddleware = auth(
+  () => undefined,
+) as unknown as NextMiddleware;
 
-  if (!isAdminRoute || isApiAuthRoute) {
-    return NextResponse.next();
+export async function middleware(request: NextRequest, event: NextFetchEvent) {
+  try {
+    return (await nextAuthMiddleware(request, event)) ?? NextResponse.next();
+  } catch (error) {
+    console.error("Auth middleware error:", error);
+    // Avoid hard crashes on public admin routes; fail secure otherwise.
+    const pathname = request.nextUrl.pathname;
+    if (pathname === "/admin/login" || pathname === "/api/admin/setup") {
+      return NextResponse.next();
+    }
+    if (pathname.startsWith("/api/admin")) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+    return NextResponse.redirect(new URL("/admin/login", request.url));
   }
-
-  const token = getTokenFromCookie(req);
-  const isLoggedIn = !!token;
-
-  if (!isLoggedIn && !isLoginPage) {
-    return NextResponse.redirect(new URL("/admin/login", nextUrl));
-  }
-
-  if (isLoggedIn && isLoginPage) {
-    return NextResponse.redirect(new URL("/admin", nextUrl));
-  }
-
-  return NextResponse.next();
 }
 
 export const config = {
-  matcher: ["/admin/:path*"],
+  matcher: ["/admin/:path*", "/api/admin/:path*"],
 };

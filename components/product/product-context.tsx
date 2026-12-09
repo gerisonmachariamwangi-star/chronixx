@@ -96,12 +96,16 @@ export function useProduct() {
 export function useUpdateURL() {
   const router = useRouter();
 
-  return (state: ProductState, useReplace = true) => {
+    return (state: ProductState, useReplace = true) => {
     const newParams = new URLSearchParams(window.location.search);
     Object.entries(state).forEach(([key, value]) => {
       newParams.set(key, value);
     });
 
+    // Keep the image parameter in the URL so the gallery's selected image
+    // survives URL-driven re-renders/navigation. Without it, state gets
+    // re-initialized from the URL without an image and the gallery snaps
+    // back to the first/featured image after a variant selection.
     const url = `?${newParams.toString()}`;
     const options = { scroll: false };
 
@@ -112,3 +116,4 @@ export function useUpdateURL() {
     }
   };
 }
+

@@ -49,3 +49,42 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+export async function POST(req: NextRequest) {
+  try {
+    const db = await connectDB();
+    const body = await req.json();
+    const { ObjectId } = await import("mongodb");
+    const orderNumber = "ORD-" + Date.now();
+    const order = {
+      orderNumber,
+      shippingAddress: body.shippingAddress,
+      items: (body.items || []).map((i: any) => ({
+        product: ObjectId.isValid(i.product) ? new ObjectId(i.product) : i.product,
+        variantId: null,
+        name: i.name,
+        sku: i.sku || "",
+        image: i.image || "",
+        quantity: Number(i.quantity ?? i.qty) || 1,
+        price: Number(i.price) || 0,
+      })),
+      subtotal: Number(body.total) || 0,
+      discount: 0,
+      coupon: null,
+      shippingCost: 0,
+      total: Number(body.total) || 0,
+      paymentMethod: "cash_on_delivery",
+      updatedAt: new Date(),
+      status: body.status || "pending",
+      paymentStatus: body.paymentStatus || "unpaid",
+      note: body.note || "",
+      source: body.source || "admin",
+      createdAt: new Date(),
+      statusHistory: [{ status: body.status || "pending", note: "Order created manually", changedAt: new Date() }],
+    };
+    const result = await db.collection("orders").insertOne(order);
+    return NextResponse.json({ _id: result.insertedId, orderNumber });
+  } catch (error: any) {
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

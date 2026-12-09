@@ -7,7 +7,11 @@ export default {
     inlineCss: true,
     clientSegmentCache: true,
   },
+  turbopack: {
+    root: process.cwd(),
+  },
   images: {
+    unoptimized: true,
     formats: ["image/avif", "image/webp"],
     remotePatterns: [
       {
@@ -29,3 +33,4 @@ export default {
     ],
   },
 };
+

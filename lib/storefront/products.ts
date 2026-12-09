@@ -6,7 +6,9 @@ import {
   ProductVariant,
   Product as SFCCProduct,
 } from "lib/sfcc/types";
+import { getCloudinaryUrl } from "lib/utils";
 import { ObjectId } from "mongodb";
+import { unstable_cache } from "next/cache";
 
 const CURRENCY_CODE = "KES";
 
@@ -46,8 +48,15 @@ function buildImageAltText(doc: any): string {
   ]);
 }
 
+const PRODUCT_CARD_IMAGE_WIDTH = 800;
+
 function mapImages(images: string[], altText: string): Image[] {
-  return images.map((url) => ({ url, altText, height: 600, width: 600 }));
+  return images.map((url) => ({
+    url: getCloudinaryUrl(url, { width: PRODUCT_CARD_IMAGE_WIDTH }),
+    altText,
+    height: 600,
+    width: PRODUCT_CARD_IMAGE_WIDTH,
+  }));
 }
 
 function deriveOptions(variants: any[]): ProductOption[] {
@@ -129,11 +138,11 @@ export function mapProduct(doc: any): SFCCProduct {
     handle: doc.slug || doc._id.toString(),
     description: doc.description || "",
     descriptionHtml: doc.description || "",
-    productHighlights: doc.productHighlights || "",
+    productHighlights: doc.productHighlights || doc.keyFeatures || "",
     featuredImage: images.find((img) => img.url === featuredImageUrl) ||
       images[0] || { url: "", altText: imageAltText, height: 0, width: 0 },
     currencyCode: CURRENCY_CODE,
-    comparePrice: doc.comparePrice ? toMoney(doc.comparePrice) : undefined,
+    comparePrice: (doc.comparePrice || doc.compareAtPrice) ? toMoney(doc.comparePrice || doc.compareAtPrice) : undefined,
     priceRange: {
       minVariantPrice: toMoney(price),
       maxVariantPrice: toMoney(price),
@@ -175,7 +184,7 @@ export async function getNewArrivals(limit = 8) {
   return getFeaturedProducts(limit);
 }
 
-export async function getProducts(params: {
+async function getProductsFromDB(params: {
   search?: string;
   category?: string;
   brand?: string;
@@ -187,6 +196,7 @@ export async function getProducts(params: {
   query?: string;
   sortKey?: string;
   reverse?: boolean;
+  includeTotal?: boolean;
 }) {
   const db = await connectDB();
   const searchTerm = params.search || params.query;
@@ -312,28 +322,66 @@ export async function getProducts(params: {
       { $count: "total" },
     ];
 
-    const [aggregated, countResult] = await Promise.all([
-      db.collection("products").aggregate(pipeline).toArray(),
-      db.collection("products").aggregate(countPipeline).toArray(),
-    ]);
-    
-    docs = aggregated;
-    total = countResult[0]?.total || 0;
+    if (params.includeTotal === false) {
+      docs = await db.collection("products").aggregate(pipeline).toArray();
+      total = 0;
+    } else {
+      const [aggregated, countResult] = await Promise.all([
+        db.collection("products").aggregate(pipeline).toArray(),
+        db.collection("products").aggregate(countPipeline).toArray(),
+      ]);
+
+      docs = aggregated;
+      total = countResult[0]?.total || 0;
+    }
   } else {
-    const [found, count] = await Promise.all([
-      db.collection("products").find(query).sort(sort).skip(skip).limit(limit).toArray(),
-      db.collection("products").countDocuments(query),
-    ]);
-    docs = found;
-    total = count;
+    if (params.includeTotal === false) {
+      docs = await db.collection("products").find(query).sort(sort).skip(skip).limit(limit).toArray();
+      total = 0;
+    } else {
+      const [found, count] = await Promise.all([
+        db.collection("products").find(query).sort(sort).skip(skip).limit(limit).toArray(),
+        db.collection("products").countDocuments(query),
+      ]);
+      docs = found;
+      total = count;
+    }
   }
 
-  return {
+      return {
     products: docs.map(mapProduct),
     total,
     page,
     totalPages: Math.ceil(total / limit),
   };
+}
+
+/**
+ * Cached product query. The cache key is derived from the serialized request
+ * parameters so the homepage's per-category grids (and any listing page) reuse
+ * results instead of hitting MongoDB on every request.
+ */
+export async function getProducts(
+  params: {
+    search?: string;
+    category?: string;
+    brand?: string;
+    minPrice?: number;
+    maxPrice?: number;
+    sort?: string;
+    page?: number;
+    limit?: number;
+    query?: string;
+    sortKey?: string;
+    reverse?: boolean;
+    includeTotal?: boolean;
+  } = {},
+) {
+  return unstable_cache(
+    async () => getProductsFromDB(params),
+    ["products-query", JSON.stringify(params)],
+    { revalidate: 3600, tags: ["products"] },
+  )();
 }
 
 export async function getAllProductSlugs() {
@@ -345,9 +393,11 @@ export async function getAllProductSlugs() {
   return docs.map((d) => d.slug as string);
 }
 
-export async function getProductBySlug(slug: string) {
+async function getProductBySlugFromDB(slug: string) {
   const db = await connectDB();
-  const lookupConditions: any[] = [{ slug }];
+  let decodedSlug = slug;
+  try { decodedSlug = decodeURIComponent(slug); } catch {}
+  const lookupConditions: any[] = [{ slug: { $in: Array.from(new Set([decodedSlug, slug])) } }];
   if (ObjectId.isValid(slug)) {
     lookupConditions.push({ _id: new ObjectId(slug) });
   }
@@ -367,7 +417,7 @@ export async function getProductBySlug(slug: string) {
     if (cats.length > 0) {
       doc.category = cats[0];
     }
-  } else if (doc.category) {
+    } else if (doc.category) {
     const cat = await db
       .collection("categories")
       .findOne({ _id: doc.category });
@@ -376,7 +426,15 @@ export async function getProductBySlug(slug: string) {
   return mapProduct(doc);
 }
 
-export async function getRelatedProducts(
+export async function getProductBySlug(slug: string) {
+  return unstable_cache(
+    () => getProductBySlugFromDB(slug),
+    ["product-by-slug-v2", slug],
+    { revalidate: 3600, tags: ["products"] },
+  )();
+}
+
+async function getRelatedProductsFromDB(
   categoryId: string,
   excludeId: string,
   limit = 10,
@@ -392,12 +450,24 @@ export async function getRelatedProducts(
         { category: new ObjectId(categoryId) },
         { category: categoryId },
       ],
-      _id: { $ne: new ObjectId(excludeId) },
+            _id: { $ne: new ObjectId(excludeId) },
     })
     .sort({ _id: -1 })
     .limit(limit)
     .toArray();
   return docs.map(mapProduct);
+}
+
+export async function getRelatedProducts(
+  categoryId: string,
+  excludeId: string,
+  limit = 10,
+) {
+  return unstable_cache(
+    () => getRelatedProductsFromDB(categoryId, excludeId, limit),
+    ["related-products", categoryId, excludeId, String(limit)],
+    { revalidate: 3600, tags: ["products"] },
+  )();
 }
 
 export async function getCollectionProducts({

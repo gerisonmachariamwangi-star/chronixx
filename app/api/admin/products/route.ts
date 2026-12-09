@@ -1,6 +1,6 @@
 import { connectDB } from "@/lib/mongodb";
-import { invalidateStorefrontCache } from "@/lib/storefront/cache";
 import { ObjectId } from "mongodb";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 async function detectBrand(title: string) {
@@ -137,12 +137,8 @@ export async function GET(req: NextRequest) {
       return refs;
     });
     const uniqueCatIds = [...new Set(allCatRefs.filter(Boolean))];
-    const validCatIds = uniqueCatIds
-      .filter((id) => ObjectId.isValid(id))
-      .map((id) => new ObjectId(id));
-
-    const catDocs = validCatIds.length
-      ? await db.collection("categories").find({ _id: { $in: validCatIds } }).toArray()
+        const catDocs = uniqueCatIds.length
+      ? await db.collection("categories").find({ _id: { $in: uniqueCatIds.filter((id) => ObjectId.isValid(id)).map((id) => new ObjectId(id)) } }).toArray()
       : [];
     const catMap = Object.fromEntries(catDocs.map((c) => [c._id.toString(), { _id: c._id, name: c.name }]));
 
@@ -182,20 +178,15 @@ export async function POST(req: NextRequest) {
       const detectedBrand = await detectBrand(body.name);
       if (detectedBrand) body.brand = detectedBrand;
 
-      // Auto-detect categories from the product title/description
-      const text = `${body.name || ""} ${body.description || ""}`.trim();
-      const detectedCategories = await detectCategory(text);
-
-      // Merge: if user manually selected categories, merge with detected
+      // Use only manually selected categories
       const manualCategories = Array.isArray(body.categories) ? body.categories : [];
       if (body.category && !manualCategories.includes(body.category)) {
         manualCategories.push(body.category);
       }
       delete body.category;
-
-      // Combine manual and detected, convert to ObjectIds
-      const allCategoryIds = [...new Set([...manualCategories, ...detectedCategories])];
-      body.categories = allCategoryIds.map((id: string) => new ObjectId(id));
+      body.categories = manualCategories.map((id: string) => {
+        try { return new ObjectId(id); } catch { return id; }
+      });
     } else {
       // Handle existing single category field
       if (body.category) {
@@ -210,10 +201,12 @@ export async function POST(req: NextRequest) {
     const now = new Date();
     const toInsert = { ...body, createdAt: now, updatedAt: now };
     const result = await db.collection("products").insertOne(toInsert);
-    invalidateStorefrontCache("store-products");
+    revalidateTag("products", "default");
+    revalidatePath("/");
     return NextResponse.json({ ...toInsert, _id: result.insertedId }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
 

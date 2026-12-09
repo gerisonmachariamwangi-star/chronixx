@@ -1,5 +1,5 @@
 import { connectDB } from "@/lib/mongodb";
-import { invalidateStorefrontCache } from "@/lib/storefront/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 const defaultSettings = {
@@ -19,6 +19,11 @@ const defaultSettings = {
   freeShippingThreshold: 5000,
   shippingNote: "",
   deliveryRegions: [],
+  deliveryMethods: [
+    { id: "standard", name: "Standard Delivery", description: "2-3 business days", price: 200, enabled: true },
+    { id: "express", name: "Express Delivery", description: "Same day / next day", price: 500, enabled: true },
+    { id: "pickup", name: "Pick Up", description: "Collect from our location", price: 0, enabled: true },
+  ],
   logoUrl: "",
   logoIconUrl: "",
   faviconUrl: "",
@@ -41,6 +46,26 @@ const defaultSettings = {
   scripts: [],
   // Navbar theme: false = light, true = dark
   navbarDark: false,
+  ctaButtons: {
+    addToCart: { enabled: true, text: "Add To Cart", mobileText: "", style: "pill", fontWeight: "bold", bgColor: "#2563eb", textColor: "#ffffff" },
+    call: { enabled: true, text: "Call to Order", mobileText: "", style: "pill", fontWeight: "semibold", bgColor: "#ffffff", textColor: "#111827" },
+    whatsapp: { enabled: true, text: "WhatsApp", mobileText: "", style: "pill", fontWeight: "semibold", bgColor: "#16a34a", textColor: "#ffffff" },
+    buyNow: { enabled: true, text: "Buy It Now", mobileText: "", style: "pill", fontWeight: "semibold", bgColor: "#f97316", textColor: "#ffffff" },
+  },
+  paymentMethods: [
+    {
+      id: "cash_on_delivery",
+      name: "Cash on Delivery",
+      description: "Pay when your order arrives.",
+      enabled: true,
+    },
+    {
+      id: "mpesa",
+      name: "M-Pesa (Receive Prompt)",
+      description: "Receive an M-Pesa STK push prompt on your phone.",
+      enabled: true,
+    },
+  ],
 };
 
 export async function GET() {
@@ -55,7 +80,6 @@ export async function GET() {
         createdAt: new Date(),
         updatedAt: new Date(),
       });
-      invalidateStorefrontCache("store-settings");
       return NextResponse.json(defaultSettings);
     }
     return NextResponse.json(settings);
@@ -81,7 +105,13 @@ export async function PUT(req: NextRequest) {
         { $set: { ...data, updatedAt: new Date() } },
         { upsert: true, returnDocument: "after" },
       );
-    invalidateStorefrontCache("store-settings");
+
+    // Banner/homepage content (announcement bar, hero banner, etc.) has
+    // changed — clear the homepage cache immediately so the storefront
+    // reflects the latest settings.
+    revalidatePath("/");
+    revalidateTag("store-settings", "default");
+
     return NextResponse.json(settings);
   } catch (error) {
     console.error("Settings PUT error:", error);
@@ -91,3 +121,4 @@ export async function PUT(req: NextRequest) {
     );
   }
 }
+

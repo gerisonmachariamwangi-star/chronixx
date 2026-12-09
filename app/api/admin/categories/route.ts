@@ -1,6 +1,6 @@
 import { connectDB } from "@/lib/mongodb";
-import { invalidateStorefrontCache } from "@/lib/storefront/cache";
 import { ObjectId } from "mongodb";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 const slugify = (str: string) =>
@@ -54,9 +54,10 @@ export async function GET(req: NextRequest) {
             $cond: [ { $ifNull: ["$parentDoc", false] }, { _id: "$parentDoc._id", name: "$parentDoc.name" }, null ]
           },
           children: { $map: { input: "$children", as: "c", in: { _id: "$$c._id", name: "$$c.name" } } },
-          deletedAt: 1,
+                    deletedAt: 1,
           createdAt: 1,
           updatedAt: 1,
+          position: 1,
         }
       }
     ]).toArray();
@@ -86,9 +87,15 @@ export async function POST(req: NextRequest) {
     const now = new Date();
     const toInsert = { ...body, createdAt: now, updatedAt: now };
     const result = await db.collection("categories").insertOne(toInsert);
-    invalidateStorefrontCache("store-categories", "store-products");
+
+    // Categories render on the homepage — clear its cache immediately.
+    revalidatePath("/");
+    revalidateTag("categories", "default");
+    revalidateTag("all-categories", "default");
+
     return NextResponse.json({ ...toInsert, _id: result.insertedId }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+

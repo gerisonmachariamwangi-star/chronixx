@@ -2,17 +2,20 @@
 
 import { clsx } from "clsx";
 import {
-    FileText,
-    FolderTree,
-    LayoutDashboard,
-    Menu,
-    Newspaper,
-    Package,
-    Settings,
-    ShoppingCart,
-    Tag,
-    Users,
-    X
+  ArrowUpDown,
+  Ticket,
+  FileText,
+  FolderTree,
+  LayoutDashboard,
+  Menu,
+  Newspaper,
+  Package,
+  Replace,
+  Settings,
+  ShoppingCart,
+  Tag,
+  Users,
+  X
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -40,12 +43,15 @@ function StoreIcon({ className }: { className?: string }) {
 const navItems = [
   { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
   { href: "/admin/products", label: "Products", icon: Package },
+  { href: "/admin/products/import-export", label: "Import / Export", icon: ArrowUpDown },
+  { href: "/admin/coupons", label: "Coupons", icon: Ticket },
   { href: "/admin/categories", label: "Categories", icon: FolderTree },
   { href: "/admin/brands", label: "Brands", icon: Tag },
   { href: "/admin/pages", label: "Pages", icon: FileText },
   { href: "/admin/blogs", label: "Blogs", icon: Newspaper },
   { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
   { href: "/admin/customers", label: "Customers", icon: Users },
+  { href: "/admin/tools/search-replace", label: "Search & Replace", icon: Replace },
   { href: "/admin/settings", label: "Settings", icon: Settings },
   { href: "/", label: "View Store", icon: StoreIcon, external: true },
 ];

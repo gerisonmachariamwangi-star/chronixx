@@ -1,7 +1,6 @@
 "use client";
 
-import ListingGenModal from "@/components/admin/listing-gen-modal";
-import RichTextEditor from "@/components/admin/rich-text-editor";
+import RichTextEditor from "@/components/admin/RichTextEditor";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -26,7 +25,7 @@ import {
 } from "@/components/ui/select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import clsx from "clsx";
-import { Camera, ChevronDown, Plus, Sparkles, Star, Upload, X } from "lucide-react";
+import { Camera, ChevronDown, Loader2, Plus, Sparkles, Star, Upload, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -72,10 +71,19 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const [categorySearch, setCategorySearch] = useState("");
   const [categoryOpen, setCategoryOpen] = useState(false);
   const categoryRef = useRef<HTMLDivElement>(null);
-  const [loading, setLoading] = useState(false);
+        const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
-  const [activeTab, setActiveTab] = useState("variable");
-  const [form, setForm] = useState<ProductFormData>({
+  const [activeTab, setActiveTab] = useState("simple");
+
+    // AI generation state
+  const [aiRawText, setAiRawText] = useState("");
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [aiProducts, setAiProducts] = useState<{ name: string; price?: string | null; description: string; keyFeatures: string[]; aiOverview?: string }[]>([]);
+  const [aiSelectedIndex, setAiSelectedIndex] = useState(0);
+  const [aiProductPickerOpen, setAiProductPickerOpen] = useState(false);
+
+        const [form, setForm] = useState<ProductFormData>({
     name: "",
     slug: "",
     description: "",
@@ -97,12 +105,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
   const [attributes, setAttributes] = useState<{ name: string; values: string[] }[]>([]);
   const [slugManuallyEdited, setSlugManuallyEdited] = useState(false);
   const [skuManuallyEdited, setSkuManuallyEdited] = useState(false);
-  const [variantImageModal, setVariantImageModal] = useState<number | null>(null);
-  const [showListingGen, setShowListingGen] = useState(false);
-  const autoDraftId = useRef<string | null>(null);
-  const autoDraftTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const autoDraftSaving = useRef(false);
-  const hasSubmitted = useRef(false);
+    const [variantImageModal, setVariantImageModal] = useState<number | null>(null);
 
   const filteredCategories = categories.filter((c) =>
     c.name.toLowerCase().includes(categorySearch.toLowerCase())
@@ -125,19 +128,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
       document.removeEventListener("mousedown", handleClick);
       document.removeEventListener("keydown", handleKey);
     };
-  }, [categoryOpen]);
-
-  const handleListingInsert = (title: string, highlights: string, descriptionHtml: string) => {
-    setForm((prev) => ({
-      ...prev,
-      name: title,
-      productHighlights: highlights,
-      description: descriptionHtml,
-      slug: slugManuallyEdited ? prev.slug : generateSlug(title),
-      sku: skuManuallyEdited ? prev.sku : generateSKU(title),
-    }));
-    toast.success("Listing fields filled by AI");
-  };
+    }, [categoryOpen]);
 
   const generateSKU = (name: string) => {
     // Extract first letter of each of the first 4 words, pad with "X" if needed
@@ -168,11 +159,11 @@ export default function ProductForm({ productId }: { productId?: string }) {
             name: data.name || "",
             slug: data.slug || "",
             description: data.description || "",
-            productHighlights: data.productHighlights || "",
+            productHighlights: data.productHighlights || data.keyFeatures || data.shortDescription || "",
             type: data.type || "simple",
             status: data.status || "active",
             price: data.price || 0,
-            comparePrice: data.comparePrice || 0,
+            comparePrice: data.comparePrice || data.compareAtPrice || 0,
             cost: data.cost || 0,
             sku: data.sku || "",
             stock: data.stock || 0,
@@ -203,61 +194,18 @@ export default function ProductForm({ productId }: { productId?: string }) {
       .replace(/-+/g, "-")
       .replace(/(^-|-$)/g, "");
 
-  const hasMeaningfulProductContent = () =>
-    Boolean(
-      form.name.trim() ||
-        form.description.trim() ||
-        form.productHighlights.trim() ||
-        form.sku.trim() ||
-        (Array.isArray(form.categories) && form.categories.length > 0) ||
-        form.images.length ||
-        form.price > 0 ||
-        form.comparePrice > 0 ||
-        form.cost > 0 ||
-        form.variants.length,
-    );
-
-  const buildPayload = (statusOverride?: ProductFormData["status"]) => {
+    const buildPayload = (statusOverride?: ProductFormData["status"]) => {
     const payload = {
       ...form,
       status: statusOverride || form.status,
       type: activeTab as "simple" | "variable",
       categories: form.categories,
+      compareAtPrice: form.comparePrice,  // sync with import field name
     };
     // Remove old single-category field
     delete (payload as any).category;
-    return payload;
+        return payload;
   };
-
-  useEffect(() => {
-    if (productId || hasSubmitted.current || !hasMeaningfulProductContent()) return;
-    if (autoDraftTimer.current) clearTimeout(autoDraftTimer.current);
-
-    autoDraftTimer.current = setTimeout(async () => {
-      if (autoDraftSaving.current || hasSubmitted.current) return;
-      autoDraftSaving.current = true;
-
-      try {
-        const payload = buildPayload("draft");
-        const url = autoDraftId.current ? `/api/admin/products/${autoDraftId.current}` : "/api/admin/products";
-        const method = autoDraftId.current ? "PUT" : "POST";
-        const res = await fetch(url, {
-          method,
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payload),
-        });
-        const data = await res.json();
-        if (res.ok && data._id) autoDraftId.current = data._id.toString();
-      } catch {
-      } finally {
-        autoDraftSaving.current = false;
-      }
-    }, 1500);
-
-    return () => {
-      if (autoDraftTimer.current) clearTimeout(autoDraftTimer.current);
-    };
-  }, [form, activeTab, productId]);
 
   const handleNameChange = (name: string) => {
     setForm((prev) => ({
@@ -306,8 +254,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
     setForm((prev) => {
       const next = [...prev.images];
       const [moved] = next.splice(fromIndex, 1);
-      if (moved === undefined) return prev;
-      next.splice(toIndex, 0, moved);
+      next.splice(toIndex, 0, moved!);
       return { ...prev, images: next };
     });
   };
@@ -457,19 +404,14 @@ export default function ProductForm({ productId }: { productId?: string }) {
     }));
   };
 
-  const handleSubmit = async () => {
-    hasSubmitted.current = true;
-    if (autoDraftTimer.current) clearTimeout(autoDraftTimer.current);
+        const handleSubmit = async () => {
     setSaving(true);
     const payload = buildPayload();
 
-    const existingDraftId = autoDraftId.current;
     const url = productId
       ? `/api/admin/products/${productId}`
-      : existingDraftId
-        ? `/api/admin/products/${existingDraftId}`
-        : "/api/admin/products";
-    const method = productId || existingDraftId ? "PUT" : "POST";
+      : "/api/admin/products";
+    const method = productId ? "PUT" : "POST";
 
     const res = await fetch(url, {
       method,
@@ -487,6 +429,97 @@ export default function ProductForm({ productId }: { productId?: string }) {
     setSaving(false);
   };
 
+    const handleAiGenerate = async () => {
+    if (!aiRawText.trim()) {
+      toast.error("Please paste some raw text or a WhatsApp message first.");
+      return;
+    }
+    setAiGenerating(true);
+    try {
+      const res = await fetch("/api/generate-product-info", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ rawText: aiRawText }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data.error || "AI generation failed");
+      }
+
+      const products = data.products;
+      if (!Array.isArray(products) || products.length === 0) {
+        toast.error("AI could not extract any product info. Try different text.");
+        return;
+      }
+
+      // Store all products from the response
+      setAiProducts(products);
+
+      // Populate form with the first product
+      const product = products[0];
+      // Parse price from AI — strip currency symbols, keep number
+      const parsedPrice = (() => {
+        if (!product.price) return undefined;
+        const num = parseFloat(product.price.replace(/[^0-9.]/g, ""));
+        return isNaN(num) ? undefined : num;
+      })();
+
+      setForm((prev) => ({
+        ...prev,
+        name: product.name || prev.name,
+        description: product.aiOverview || product.description || prev.description,
+        productHighlights: Array.isArray(product.keyFeatures) && product.keyFeatures.length > 0
+          ? '<ul style="list-style:none;padding:0">' + product.keyFeatures.map((f: string) => `<li>${f}</li>`).join("") + "</ul>"
+          : prev.productHighlights,
+        price: parsedPrice ?? prev.price,
+        comparePrice: parsedPrice ? parsedPrice + 1000 : prev.comparePrice,
+        slug: generateSlug(product.name || ""),
+        sku: generateSKU(product.name || ""),
+      }));
+      setAiSelectedIndex(0);
+
+      // If multiple products returned, show a picker dialog
+      if (products.length > 1) {
+        setAiProductPickerOpen(true);
+      } else {
+        toast.success("AI generated product details! Review and adjust as needed.");
+      }
+
+      setSlugManuallyEdited(false);
+      setSkuManuallyEdited(false);
+    } catch (error: any) {
+      console.error("[ai-generate]", error);
+      toast.error(error.message || "Failed to generate product info from AI.");
+    } finally {
+      setAiGenerating(false);
+    }
+  };
+
+  const applyAiProduct = (index: number) => {
+    const product = aiProducts[index];
+    if (!product) return;
+    const parsedPrice = (() => {
+      if (!product.price) return undefined;
+      const num = parseFloat(product.price.replace(/[^0-9.]/g, ""));
+      return isNaN(num) ? undefined : num;
+    })();
+    setForm((prev) => ({
+      ...prev,
+      name: product.name || prev.name,
+      description: product.aiOverview || product.description || prev.description,
+      productHighlights: Array.isArray(product.keyFeatures) && product.keyFeatures.length > 0
+        ? '<ul style="list-style:none;padding:0">' + product.keyFeatures.map((f) => `<li>${f}</li>`).join("") + "</ul>"
+        : prev.productHighlights,
+      price: parsedPrice ?? prev.price,
+      comparePrice: parsedPrice ? parsedPrice + 1000 : prev.comparePrice,
+      slug: generateSlug(product.name || ""),
+      sku: generateSKU(product.name || ""),
+    }));
+    setAiSelectedIndex(index);
+    setSlugManuallyEdited(false);
+    setSkuManuallyEdited(false);
+  };
+
   if (loading) {
     return <div className="py-8 text-center">Loading product...</div>;
   }
@@ -494,25 +527,71 @@ export default function ProductForm({ productId }: { productId?: string }) {
   return (
     <div className="mx-auto max-w-4xl space-y-6">
       <Tabs value={activeTab} onValueChange={(v: string) => setActiveTab(v as "simple" | "variable")}>
-        <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between">
           <TabsList className="max-w-full">
             <TabsTrigger value="simple">Simple Product</TabsTrigger>
-            <TabsTrigger value="variable">Variable Product</TabsTrigger>
+                        <TabsTrigger value="variable">Variable Product</TabsTrigger>
           </TabsList>
-
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setShowListingGen(true)}
-            className="w-full border-amber-600/40 text-amber-700 hover:bg-amber-50 hover:text-amber-800 sm:w-auto dark:border-amber-500/30 dark:text-amber-400 dark:hover:bg-amber-950/30"
-          >
-            <Sparkles className="mr-2 h-4 w-4" />
-            Generate with AI
-          </Button>
         </div>
 
-        <TabsContent value="simple" className="space-y-4">
-          {/* Title + Category */}
+                <TabsContent value="simple" className="space-y-4">
+          {/* AI Generate Section */}
+          <Collapsible open={aiOpen} onOpenChange={setAiOpen}>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="outline"
+                type="button"
+                className="w-full justify-between border-dashed border-neutral-700 bg-[#0d0d0d] text-neutral-300 hover:bg-[#1a1a1a] hover:text-neutral-100"
+              >
+                <span className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-yellow-400" />
+                  Generate with AI
+                </span>
+                <ChevronDown className={clsx("h-4 w-4 transition-transform", aiOpen && "rotate-180")} />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="space-y-3 pt-3">
+              <div className="rounded-lg border border-neutral-800 bg-[#0d0d0d] p-4">
+                <p className="mb-2 text-xs text-neutral-500">
+                  Paste a WhatsApp broadcast, social media caption, or inventory description. The AI will
+                  extract product details and fill in the fields below.
+                </p>
+                <textarea
+                  className="w-full rounded-md border border-neutral-700 bg-[#0d0d0d] px-3 py-2 text-sm text-neutral-200 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-600"
+                  rows={5}
+                  placeholder="e.g. MENS CHRONOGRAPH WATCH – Stainless steel case, genuine leather strap, 50m water resistance. Available in black and brown..."
+                  value={aiRawText}
+                  onChange={(e) => setAiRawText(e.target.value)}
+                  disabled={aiGenerating}
+                />
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="text-xs text-neutral-500">
+                    AI will extract name, description &amp; features only — no prices or contact info are saved.
+                  </span>
+                  <Button
+                    size="sm"
+                    onClick={handleAiGenerate}
+                    disabled={aiGenerating || !aiRawText.trim()}
+                    className="gap-2"
+                  >
+                    {aiGenerating ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4" />
+                        Generate with AI
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+
+                                                                                {/* Title + Category */}
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2 sm:col-span-2">
               <Label>Name</Label>
@@ -520,16 +599,43 @@ export default function ProductForm({ productId }: { productId?: string }) {
             </div>
             <div className="space-y-2">
               <Label>Category</Label>
-              <div className="relative" ref={categoryRef}>
-                <Input
-                  placeholder="Search categories..."
-                  value={categorySearch}
-                  onChange={(e) => setCategorySearch(e.target.value)}
-                  onFocus={() => setCategoryOpen(true)}
-                  className="dark:bg-neutral-800 dark:text-neutral-100 dark:border-neutral-700"
-                />
+                                                        <div className="relative" ref={categoryRef}>
+                <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white p-1.5 min-h-[38px] dark:border-neutral-700 dark:bg-neutral-900 focus-within:ring-2 focus-within:ring-neutral-950 focus-within:ring-offset-2">
+                  {/* Display selected categories as badges */}
+                  {form.categories.map((categoryId) => {
+                    const category = categories.find((c) => c._id === categoryId);
+                    return category ? (
+                      <Badge
+                        key={categoryId}
+                        variant="secondary"
+                        className="flex items-center gap-1 pr-1 cursor-pointer"
+                        onClick={() => {
+                          setForm((p) => ({
+                            ...p,
+                            categories: p.categories.filter((id) => id !== categoryId),
+                          }));
+                        }}
+                      >
+                        {category.name}
+                        <button
+                          type="button"
+                          className="rounded-full p-0.5 hover:bg-neutral-200 dark:hover:bg-neutral-700"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    ) : null;
+                  })}
+                  <input
+                    placeholder="Search categories..."
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                    onFocus={() => setCategoryOpen(true)}
+                    className="flex-1 min-w-[80px] bg-transparent outline-none border-none text-sm text-neutral-900 placeholder:text-neutral-500 dark:text-neutral-100 dark:placeholder:text-neutral-400 px-1 h-7"
+                  />
+                </div>
                 {categoryOpen && (
-                  <div className="absolute z-50 mt-1 w-full rounded-md border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-800 max-h-[220px] overflow-y-auto">
+                  <div className="scrollbar-thin absolute left-0 top-full z-50 mt-1 w-full rounded-md border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-800 max-h-[220px] overflow-y-auto py-1">
                     {filteredCategories.length === 0 ? (
                       <div className="px-3 py-2 text-sm text-neutral-400 dark:text-neutral-500">No categories found</div>
                     ) : (
@@ -538,18 +644,20 @@ export default function ProductForm({ productId }: { productId?: string }) {
                           key={c._id}
                           type="button"
                           onMouseDown={(e) => {
-                            e.preventDefault();
-                            setForm((p) => {
-                              const current = Array.isArray(p.categories) ? [...p.categories] : [];
-                              const idx = current.indexOf(c._id);
-                              if (idx >= 0) {
-                                current.splice(idx, 1);
-                              } else {
-                                current.push(c._id);
-                              }
-                              return { ...p, categories: current };
-                            });
-                          }}
+                                                      e.preventDefault();
+                                                      setForm((p) => {
+                                                        const current = Array.isArray(p.categories) ? [...p.categories] : [];
+                                                        const idx = current.indexOf(c._id);
+                                                        if (idx >= 0) {
+                                                          current.splice(idx, 1);
+                                                        } else {
+                                                          current.push(c._id);
+                                                        }
+                                                        return { ...p, categories: current };
+                                                      });
+                                                      setCategoryOpen(false);
+                                                      setCategorySearch("");
+                                                    }}
                           className={`w-full px-3 py-2 text-left text-sm transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-700 ${
                             (Array.isArray(form.categories) ? form.categories : []).includes(c._id)
                               ? "bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100"
@@ -557,16 +665,13 @@ export default function ProductForm({ productId }: { productId?: string }) {
                           }`}
                         >
                           {c.name}
-                          {(Array.isArray(form.categories) ? form.categories : []).includes(c._id) && (
-                            <span className="ml-2 text-blue-500">✓</span>
-                          )}
                         </button>
                       ))
                     )}
                   </div>
                 )}
-              </div>
-          </div>
+                            </div>
+            </div>
           </div>
 
           {/* Images */}
@@ -575,12 +680,12 @@ export default function ProductForm({ productId }: { productId?: string }) {
           {/* Key Features */}
           <div className="space-y-2">
             <Label>Key Features</Label>
-            <textarea
-              className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder:text-neutral-400"
-              rows={3}
-              placeholder="Key features or selling points (e.g. Water resistant, Stainless steel, Free delivery...)"
+            <RichTextEditor
+              id="simple-key-features"
               value={form.productHighlights}
-              onChange={(e) => setForm((p) => ({ ...p, productHighlights: e.target.value }))}
+              onChange={(productHighlights) => setForm((p) => ({ ...p, productHighlights }))}
+              placeholder="Key features or selling points..."
+              rows={4}
             />
           </div>
 
@@ -608,12 +713,6 @@ export default function ProductForm({ productId }: { productId?: string }) {
             </div>
           </div>
 
-          {/* Stock */}
-          <div className="space-y-2">
-            <Label>Stock</Label>
-            <Input type="number" value={form.stock} onChange={(e) => setForm((p) => ({ ...p, stock: Number(e.target.value) }))} />
-          </div>
-
           {/* Advanced Settings */}
           <Collapsible>
             <CollapsibleTrigger asChild>
@@ -622,8 +721,12 @@ export default function ProductForm({ productId }: { productId?: string }) {
                 <ChevronDown className="h-4 w-4" />
               </Button>
             </CollapsibleTrigger>
-            <CollapsibleContent className="space-y-4 pt-4">
+                        <CollapsibleContent className="space-y-4 pt-4">
               <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Stock</Label>
+                  <Input type="number" value={form.stock} onChange={(e) => setForm((p) => ({ ...p, stock: Number(e.target.value) }))} />
+                </div>
                 <div className="space-y-2">
                   <Label>Cost</Label>
                   <Input type="number" value={form.cost} onChange={(e) => setForm((p) => ({ ...p, cost: Number(e.target.value) }))} />
@@ -658,8 +761,64 @@ export default function ProductForm({ productId }: { productId?: string }) {
           </Collapsible>
         </TabsContent>
 
-        <TabsContent value="variable" className="space-y-4">
-          {/* Title + Category */}
+                <TabsContent value="variable" className="space-y-4">
+          {/* AI Generate Section */}
+          <Collapsible open={aiOpen} onOpenChange={setAiOpen}>
+            <CollapsibleTrigger asChild>
+              <Button
+                variant="outline"
+                type="button"
+                className="w-full justify-between border-dashed border-neutral-700 bg-[#0d0d0d] text-neutral-300 hover:bg-[#1a1a1a] hover:text-neutral-100"
+              >
+                <span className="flex items-center gap-2">
+                  <Sparkles className="h-4 w-4 text-yellow-400" />
+                  Generate with AI
+                </span>
+                <ChevronDown className={clsx("h-4 w-4 transition-transform", aiOpen && "rotate-180")} />
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent className="space-y-3 pt-3">
+              <div className="rounded-lg border border-neutral-800 bg-[#0d0d0d] p-4">
+                <p className="mb-2 text-xs text-neutral-500">
+                  Paste a WhatsApp broadcast, social media caption, or inventory description. The AI will
+                  extract product details and fill in the fields below.
+                </p>
+                <textarea
+                  className="w-full rounded-md border border-neutral-700 bg-[#0d0d0d] px-3 py-2 text-sm text-neutral-200 placeholder:text-neutral-500 focus:outline-none focus:ring-2 focus:ring-neutral-600"
+                  rows={5}
+                  placeholder="e.g. MENS CHRONOGRAPH WATCH – Stainless steel case, genuine leather strap, 50m water resistance. Available in black and brown..."
+                  value={aiRawText}
+                  onChange={(e) => setAiRawText(e.target.value)}
+                  disabled={aiGenerating}
+                />
+                <div className="mt-3 flex items-center justify-between">
+                  <span className="text-xs text-neutral-500">
+                    AI will extract name, description &amp; features only — no prices or contact info are saved.
+                  </span>
+                  <Button
+                    size="sm"
+                    onClick={handleAiGenerate}
+                    disabled={aiGenerating || !aiRawText.trim()}
+                    className="gap-2"
+                  >
+                    {aiGenerating ? (
+                      <>
+                        <Loader2 className="h-4 w-4 animate-spin" />
+                        Generating...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-4 w-4" />
+                        Generate with AI
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
+
+                    {/* Title + Category */}
           <div className="grid gap-4 sm:grid-cols-3">
             <div className="space-y-2 sm:col-span-2">
               <Label>Name</Label>
@@ -667,16 +826,43 @@ export default function ProductForm({ productId }: { productId?: string }) {
             </div>
             <div className="space-y-2">
               <Label>Category</Label>
-              <div className="relative" ref={categoryRef}>
-                <Input
-                  placeholder="Search categories..."
-                  value={categorySearch}
-                  onChange={(e) => setCategorySearch(e.target.value)}
-                  onFocus={() => setCategoryOpen(true)}
-                  className="dark:bg-neutral-800 dark:text-neutral-100 dark:border-neutral-700"
-                />
+                                    <div className="relative" ref={categoryRef}>
+                <div className="flex flex-wrap items-center gap-2 rounded-md border border-neutral-200 bg-white p-1.5 min-h-[38px] dark:border-neutral-700 dark:bg-neutral-900 focus-within:ring-2 focus-within:ring-neutral-950 focus-within:ring-offset-2">
+                  {/* Display selected categories as badges */}
+                  {form.categories.map((categoryId) => {
+                    const category = categories.find((c) => c._id === categoryId);
+                    return category ? (
+                      <Badge
+                        key={categoryId}
+                        variant="secondary"
+                        className="flex items-center gap-1 pr-1 cursor-pointer"
+                        onClick={() => {
+                          setForm((p) => ({
+                            ...p,
+                            categories: p.categories.filter((id) => id !== categoryId),
+                          }));
+                        }}
+                      >
+                        {category.name}
+                        <button
+                          type="button"
+                          className="rounded-full p-0.5 hover:bg-neutral-200 dark:hover:bg-neutral-700"
+                        >
+                          <X className="h-3 w-3" />
+                        </button>
+                      </Badge>
+                    ) : null;
+                  })}
+                  <input
+                    placeholder="Search categories..."
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                    onFocus={() => setCategoryOpen(true)}
+                    className="flex-1 min-w-[80px] bg-transparent outline-none border-none text-sm text-neutral-900 placeholder:text-neutral-500 dark:text-neutral-100 dark:placeholder:text-neutral-400 px-1 h-7"
+                  />
+                </div>
                 {categoryOpen && (
-                  <div className="absolute z-50 mt-1 w-full rounded-md border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-800 max-h-[220px] overflow-y-auto">
+                  <div className="scrollbar-thin absolute left-0 top-full z-50 mt-1 w-full rounded-md border border-neutral-200 bg-white shadow-lg dark:border-neutral-700 dark:bg-neutral-800 max-h-[220px] overflow-y-auto py-1">
                     {filteredCategories.length === 0 ? (
                       <div className="px-3 py-2 text-sm text-neutral-400 dark:text-neutral-500">No categories found</div>
                     ) : (
@@ -685,18 +871,20 @@ export default function ProductForm({ productId }: { productId?: string }) {
                           key={c._id}
                           type="button"
                           onMouseDown={(e) => {
-                            e.preventDefault();
-                            setForm((p) => {
-                              const current = Array.isArray(p.categories) ? [...p.categories] : [];
-                              const idx = current.indexOf(c._id);
-                              if (idx >= 0) {
-                                current.splice(idx, 1);
-                              } else {
-                                current.push(c._id);
-                              }
-                              return { ...p, categories: current };
-                            });
-                          }}
+                                                      e.preventDefault();
+                                                      setForm((p) => {
+                                                        const current = Array.isArray(p.categories) ? [...p.categories] : [];
+                                                        const idx = current.indexOf(c._id);
+                                                        if (idx >= 0) {
+                                                          current.splice(idx, 1);
+                                                        } else {
+                                                          current.push(c._id);
+                                                        }
+                                                        return { ...p, categories: current };
+                                                      });
+                                                      setCategoryOpen(false);
+                                                      setCategorySearch("");
+                                                    }}
                           className={`w-full px-3 py-2 text-left text-sm transition-colors hover:bg-neutral-100 dark:hover:bg-neutral-700 ${
                             (Array.isArray(form.categories) ? form.categories : []).includes(c._id)
                               ? "bg-neutral-100 font-medium text-neutral-900 dark:bg-neutral-700 dark:text-neutral-100"
@@ -704,16 +892,13 @@ export default function ProductForm({ productId }: { productId?: string }) {
                           }`}
                         >
                           {c.name}
-                          {(Array.isArray(form.categories) ? form.categories : []).includes(c._id) && (
-                            <span className="ml-2 text-blue-500">✓</span>
-                          )}
                         </button>
                       ))
                     )}
                   </div>
                 )}
-              </div>
-          </div>
+                            </div>
+            </div>
           </div>
 
           {/* Images */}
@@ -722,12 +907,12 @@ export default function ProductForm({ productId }: { productId?: string }) {
           {/* Key Features */}
           <div className="space-y-2">
             <Label>Key Features</Label>
-            <textarea
-              className="w-full rounded-md border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 placeholder:text-neutral-500 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100 dark:placeholder:text-neutral-400"
-              rows={3}
-              placeholder="Key features or selling points (e.g. Water resistant, Stainless steel, Free delivery...)"
+            <RichTextEditor
+              id="variable-key-features"
               value={form.productHighlights}
-              onChange={(e) => setForm((p) => ({ ...p, productHighlights: e.target.value }))}
+              onChange={(productHighlights) => setForm((p) => ({ ...p, productHighlights }))}
+              placeholder="Key features or selling points..."
+              rows={4}
             />
           </div>
 
@@ -930,14 +1115,61 @@ export default function ProductForm({ productId }: { productId?: string }) {
             </div>
           )}
 
-          <Dialog
-            open={variantImageModal !== null}
-            onOpenChange={(open) => !open && setVariantImageModal(null)}
-          >
-            <DialogContent className="sm:max-w-md">
-              <DialogHeader>
-                <DialogTitle>Select Variant Image</DialogTitle>
-              </DialogHeader>
+          {/* AI Product Picker Dialog — shown when multiple products are returned */}
+                    <Dialog open={aiProductPickerOpen} onOpenChange={setAiProductPickerOpen}>
+                      <DialogContent className="sm:max-w-lg">
+                        <DialogHeader>
+                          <DialogTitle>Select Product to Fill Form</DialogTitle>
+                        </DialogHeader>
+                        <p className="text-sm text-neutral-500">
+                          The AI found {aiProducts.length} products. Choose which one to populate the form with.
+                        </p>
+                        <div className="max-h-72 space-y-2 overflow-y-auto">
+                          {aiProducts.map((product, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => {
+                                applyAiProduct(idx);
+                                setAiProductPickerOpen(false);
+                                toast.success("Applied product details! Review and adjust as needed.");
+                              }}
+                              className={clsx(
+                                "w-full rounded-lg border p-3 text-left transition-colors hover:border-neutral-400 dark:hover:border-neutral-500",
+                                idx === aiSelectedIndex
+                                  ? "border-neutral-900 bg-neutral-100 dark:border-neutral-400 dark:bg-neutral-800"
+                                  : "border-neutral-200 dark:border-neutral-700"
+                              )}
+                            >
+                              <div className="flex items-center gap-2">
+                                <span className="font-semibold text-neutral-900 dark:text-neutral-100">
+                                  {product.name || "Unnamed Product"}
+                                </span>
+                                {idx === aiSelectedIndex ? (
+                                  <Badge variant="secondary" className="text-xs">Current</Badge>
+                                ) : null}
+                              </div>
+                              {product.keyFeatures?.length ? (
+                                <ul className="mt-1 list-disc space-y-0 pl-4 text-xs text-neutral-500">
+                                  {product.keyFeatures.slice(0, 3).map((f, i) => (
+                                    <li key={i} className="truncate">{f}</li>
+                                  ))}
+                                </ul>
+                              ) : null}
+                            </button>
+                          ))}
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+
+                    <Dialog
+                      open={variantImageModal !== null}
+                      onOpenChange={(open) => !open && setVariantImageModal(null)}
+                    >
+                      <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Select Variant Image</DialogTitle>
+                        </DialogHeader>
               <Tabs defaultValue="existing">
                 <TabsList className="grid w-full grid-cols-2">
                   <TabsTrigger value="existing">Product Images</TabsTrigger>
@@ -999,7 +1231,7 @@ export default function ProductForm({ productId }: { productId?: string }) {
         </TabsContent>
       </Tabs>
 
-      <div className="flex gap-3">
+            <div className="flex gap-3">
         <Button onClick={handleSubmit} disabled={saving}>
           {saving ? "Saving..." : productId ? "Update Product" : "Create Product"}
         </Button>
@@ -1007,12 +1239,6 @@ export default function ProductForm({ productId }: { productId?: string }) {
           Cancel
         </Button>
       </div>
-
-      <ListingGenModal
-        open={showListingGen}
-        onOpenChange={setShowListingGen}
-        onInsert={handleListingInsert}
-      />
     </div>
   );
 }

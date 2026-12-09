@@ -1,5 +1,6 @@
 import { connectDB } from "@/lib/mongodb";
 import { ObjectId } from "mongodb";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function PUT(req: NextRequest) {
@@ -12,15 +13,9 @@ export async function PUT(req: NextRequest) {
       return NextResponse.json({ error: "No product IDs provided" }, { status: 400 });
     }
 
-    const objectIds = ids
-      .filter((id: unknown): id is string =>
-        typeof id === "string" && ObjectId.isValid(id)
-      )
-      .map((id) => new ObjectId(id));
-
-    if (objectIds.length === 0) {
-      return NextResponse.json({ error: "No valid product IDs provided" }, { status: 400 });
-    }
+        const objectIds = ids
+      .filter((id: string) => ObjectId.isValid(id))
+      .map((id: string) => new ObjectId(id));
 
     const updateDoc: any = { $set: { updatedAt: new Date() } };
 
@@ -47,6 +42,11 @@ export async function PUT(req: NextRequest) {
       { _id: { $in: objectIds } },
       updateDoc
     );
+
+    if (result.modifiedCount > 0) {
+      revalidateTag("products", "default");
+      revalidatePath("/");
+    }
 
     return NextResponse.json({
       message: `${result.modifiedCount} product(s) updated`,

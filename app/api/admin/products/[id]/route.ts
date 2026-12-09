@@ -1,6 +1,6 @@
 import { connectDB } from "@/lib/mongodb";
-import { invalidateStorefrontCache } from "@/lib/storefront/cache";
 import { ObjectId } from "mongodb";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 async function detectBrand(title: string) {
@@ -79,7 +79,7 @@ export async function GET(
     const { id } = await params;
         const product = await db.collection("products").findOne({ _id: new ObjectId(id) });
     if (!product) return NextResponse.json({ error: "Not found" }, { status: 404 });
-
+    
     // Populate categories - support both new array and old single field
     const p2 = { ...product };
     if (Array.isArray(p2.categories) && p2.categories.length > 0) {
@@ -109,26 +109,29 @@ export async function PUT(
 ) {
   try {
     const db = await connectDB();
-    const { id } = await params;
+        const { id } = await params;
     const body = await req.json();
-        if (body.slug || body.name) body.slug = slugify(body.slug || body.name);
+    const existing = await db.collection("products").findOne({ _id: new ObjectId(id) });
+    if (!existing) return NextResponse.json({ error: "Not found" }, { status: 404 });
+
+    // Preserve the original product URL. Only change the slug when the user
+    // explicitly edits it; title changes and variant edits must not alter the URL.
+    if (body.slug && String(body.slug).trim()) {
+      body.slug = slugify(String(body.slug).trim());
+    } else {
+      body.slug = existing.slug;
+    }
     if (body.name) {
       const detectedBrand = await detectBrand(body.name);
       if (detectedBrand) body.brand = detectedBrand;
 
-      // Auto-detect categories from the product title/description
-      const text = `${body.name || ""} ${body.description || ""}`.trim();
-      const detectedCategories = await detectCategory(text);
-
-      // Merge: user manually selected categories + detected
+      // Use only manually selected categories
       const manualCategories = Array.isArray(body.categories) ? body.categories : [];
       if (body.category && !manualCategories.includes(body.category)) {
         manualCategories.push(body.category);
       }
       delete body.category;
-
-      const allCategoryIds = [...new Set([...manualCategories, ...detectedCategories])];
-      body.categories = allCategoryIds.map((id: string) => {
+      body.categories = manualCategories.map((id: string) => {
         try { return new ObjectId(id); } catch { return id; }
       });
     } else {
@@ -153,7 +156,12 @@ export async function PUT(
       { returnDocument: "after" }
     );
     if (!product) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    invalidateStorefrontCache("store-products");
+    // Revalidate the storefront so changes reflect immediately without waiting
+    // for the cache to expire — both the product detail page and the homepage.
+    revalidateTag("products", "default");
+    revalidatePath(`/product/${existing.slug}`);
+    revalidatePath(`/product/${product.slug}`);
+    revalidatePath("/");
     return NextResponse.json(product);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -175,7 +183,9 @@ export async function DELETE(
 
     if (permanent || existing.status === "archived") {
       await db.collection("products").deleteOne({ _id: new ObjectId(id) });
-      invalidateStorefrontCache("store-products");
+      revalidateTag("products", "default");
+      revalidatePath(`/product/${existing.slug}`);
+      revalidatePath("/");
       return NextResponse.json({ message: "Product permanently deleted" });
     }
 
@@ -184,9 +194,12 @@ export async function DELETE(
       { $set: { status: "archived", updatedAt: new Date() } },
       { returnDocument: "after" }
     );
-    invalidateStorefrontCache("store-products");
+    revalidateTag("products", "default");
+    revalidatePath(`/product/${existing.slug}`);
+    revalidatePath("/");
     return NextResponse.json({ message: "Product archived" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+

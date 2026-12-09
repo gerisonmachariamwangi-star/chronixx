@@ -1,5 +1,5 @@
 import { connectDB } from "@/lib/mongodb";
-import { invalidateStorefrontCache } from "@/lib/storefront/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 const slugify = (str: string) =>
@@ -35,9 +35,15 @@ export async function POST(req: NextRequest) {
     const now = new Date();
     const toInsert = { ...body, createdAt: now, updatedAt: now };
     const result = await db.collection("brands").insertOne(toInsert);
-    invalidateStorefrontCache("store-brands");
+
+    // Brands render on the homepage — clear its cache immediately.
+    revalidatePath("/");
+    revalidateTag("brands", "default");
+    revalidateTag("all-brands", "default");
+
     return NextResponse.json({ ...toInsert, _id: result.insertedId }, { status: 201 });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+

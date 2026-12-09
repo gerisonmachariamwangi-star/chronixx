@@ -23,6 +23,13 @@ type ScriptSnippet = {
   enabled: boolean;
 };
 
+type PaymentMethod = {
+  id: "cash_on_delivery" | "mpesa";
+  name: string;
+  description: string;
+  enabled: boolean;
+};
+
 type SettingsData = {
   storeName: string;
   storeEmail: string;
@@ -37,7 +44,9 @@ type SettingsData = {
   shopMetaDescription: string;
   shippingCost: number;
   freeShippingThreshold: number;
+  couponsEnabled: boolean;
   shippingNote: string;
+  deliveryMethods: { id: string; name: string; description: string; price: number; enabled: boolean }[];
   deliveryRegions: string;
   logoUrl: string;
   logoIconUrl: string;
@@ -60,6 +69,14 @@ type SettingsData = {
   facebookPixelId: string;
   scripts: ScriptSnippet[];
   navbarDark: boolean;
+  paymentMethods: PaymentMethod[];
+  ctaButtons: {
+    addToCart: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
+    call: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
+    whatsapp: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
+    buyNow?: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
+    buyNow: { enabled: boolean; text: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold" };
+  };
 };
 
 const defaultSettings: SettingsData = {
@@ -76,7 +93,13 @@ const defaultSettings: SettingsData = {
   shopMetaDescription: "",
   shippingCost: 200,
   freeShippingThreshold: 5000,
+  couponsEnabled: true,
   shippingNote: "",
+  deliveryMethods: [
+    { id: "standard", name: "Standard Delivery", description: "2-3 business days", price: 200, enabled: true },
+    { id: "express", name: "Express Delivery", description: "Same day / next day", price: 500, enabled: true },
+    { id: "pickup", name: "Pick Up", description: "Collect from our location", price: 0, enabled: true },
+  ],
   deliveryRegions: "",
   logoUrl: "",
   logoIconUrl: "",
@@ -99,6 +122,26 @@ const defaultSettings: SettingsData = {
   facebookPixelId: "",
   scripts: [],
   navbarDark: false,
+  ctaButtons: {
+    addToCart: { enabled: true, text: "Add To Cart", style: "pill" as const, fontWeight: "bold" as const },
+    call: { enabled: true, text: "Call to Order", style: "pill" as const, fontWeight: "semibold" as const },
+    whatsapp: { enabled: true, text: "WhatsApp", style: "pill" as const, fontWeight: "semibold" as const },
+    buyNow: { enabled: true, text: "Buy It Now", style: "rectangle" as const, fontWeight: "bold" as const },
+  },
+  paymentMethods: [
+    {
+      id: "cash_on_delivery",
+      name: "Cash on Delivery",
+      description: "Pay when your order arrives.",
+      enabled: true,
+    },
+    {
+      id: "mpesa",
+      name: "M-Pesa (Receive Prompt)",
+      description: "Receive an M-Pesa STK push prompt on your phone.",
+      enabled: true,
+    },
+  ],
 };
 
 export default function SettingsPage() {
@@ -145,6 +188,7 @@ export default function SettingsPage() {
               data.heroAutoplayInterval === 5000 ? 5000 : 3000,
             shippingCost: data.shippingCost ?? 200,
             freeShippingThreshold: data.freeShippingThreshold ?? 5000,
+            couponsEnabled: data.couponsEnabled ?? true,
             faviconUrl: data.faviconUrl ?? "",
             logoIconUrl: data.logoIconUrl ?? "",
             showLogoIcon: data.showLogoIcon ?? true,
@@ -155,6 +199,9 @@ export default function SettingsPage() {
               ? data.deliveryRegions.join(", ")
               : data.deliveryRegions || "",
             scripts: Array.isArray(data.scripts) ? data.scripts : [],
+            paymentMethods: Array.isArray(data.paymentMethods)
+              ? data.paymentMethods
+              : defaultSettings.paymentMethods,
           });
         }
       })
@@ -186,6 +233,7 @@ export default function SettingsPage() {
       showLogoIcon: settings.showLogoIcon,
       shippingCost: Number(settings.shippingCost) || 0,
       freeShippingThreshold: Number(settings.freeShippingThreshold) || 0,
+      couponsEnabled: settings.couponsEnabled ?? true,
       deliveryRegions: settings.deliveryRegions
         .split(",")
         .map((s) => s.trim())
@@ -336,7 +384,9 @@ export default function SettingsPage() {
   const tabs = [
     { id: "store", label: "Store" },
     { id: "shipping", label: "Delivery Cost" },
+    { id: "cta", label: "CTA Buttons" },
     { id: "appearance", label: "Appearance" },
+    { id: "payments", label: "Payments" },
     { id: "scripts", label: "Scripts & Tracking" },
     { id: "account", label: "Account" },
   ];
@@ -476,6 +526,20 @@ export default function SettingsPage() {
             </div>
           </div>
           <div className="space-y-2">
+
+                <div className="flex items-center justify-between rounded-lg border border-neutral-200 p-3 dark:border-neutral-700">
+                  <div>
+                    <p className="text-sm font-medium">Coupon / Discount Codes</p>
+                    <p className="text-xs text-neutral-500">Show the &ldquo;Have a discount code?&rdquo; field at checkout</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => updateField("couponsEnabled", !settings.couponsEnabled)}
+                    className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors ${settings.couponsEnabled ? "bg-black dark:bg-white" : "bg-neutral-300 dark:bg-neutral-600"}`}
+                  >
+                    <span className={`inline-block h-4 w-4 transform rounded-full bg-white dark:bg-black transition-transform ${settings.couponsEnabled ? "translate-x-6" : "translate-x-1"}`} />
+                  </button>
+                </div>
             <Label>Delivery cost note (shown at checkout)</Label>
             <Textarea
               value={settings.shippingNote}
@@ -483,14 +547,229 @@ export default function SettingsPage() {
               placeholder="Delivery within 2-3 business days"
             />
           </div>
-          <div className="space-y-2">
-            <Label>Supported delivery regions (comma-separated)</Label>
-            <Input
-              value={settings.deliveryRegions}
-              onChange={(e) => updateField("deliveryRegions", e.target.value)}
-              placeholder="Nairobi, Mombasa, Kisumu"
-            />
+          <div className="space-y-3">
+            <div className="flex items-center justify-between">
+              <Label>Delivery Methods</Label>
+              <button
+                type="button"
+                onClick={() => {
+                  const next = [...(settings.deliveryMethods || []), { id: Date.now().toString(), name: "", description: "", price: 0, enabled: true }];
+                  updateField("deliveryMethods", next);
+                }}
+                className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800"
+              >
+                + Add Method
+              </button>
+            </div>
+            {(settings.deliveryMethods || []).map((method, index) => (
+              <div key={method.id} className="rounded-lg border border-neutral-200 bg-neutral-50 p-3 space-y-3 dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-semibold text-neutral-600 uppercase tracking-wide dark:text-neutral-400">Method {index + 1}</span>
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-1.5 text-xs text-neutral-600 dark:text-neutral-400 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={method.enabled}
+                        onChange={(e) => {
+                          const next = [...settings.deliveryMethods];
+                          next[index] = { ...next[index], enabled: e.target.checked };
+                          updateField("deliveryMethods", next);
+                        }}
+                        className="rounded"
+                      />
+                      Enabled
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const next = settings.deliveryMethods.filter((_, i) => i !== index);
+                        updateField("deliveryMethods", next);
+                      }}
+                      className="text-xs text-red-500 hover:text-red-700"
+                    >
+                      Remove
+                    </button>
+                  </div>
+                </div>
+                <div className="grid gap-2 grid-cols-2">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Name</Label>
+                    <Input
+                      value={method.name}
+                      onChange={(e) => {
+                        const next = [...settings.deliveryMethods];
+                        next[index] = { ...next[index], name: e.target.value };
+                        updateField("deliveryMethods", next);
+                      }}
+                      placeholder="e.g. Standard Delivery"
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Price (KES)</Label>
+                    <Input
+                      type="number"
+                      value={method.price}
+                      onChange={(e) => {
+                        const next = [...settings.deliveryMethods];
+                        next[index] = { ...next[index], price: Number(e.target.value) };
+                        updateField("deliveryMethods", next);
+                      }}
+                      placeholder="0"
+                      className="h-8 text-sm"
+                    />
+                  </div>
+                </div>
+                <div className="space-y-1">
+                  <Label className="text-xs">Description (shown at checkout)</Label>
+                  <Input
+                    value={method.description}
+                    onChange={(e) => {
+                      const next = [...settings.deliveryMethods];
+                      next[index] = { ...next[index], description: e.target.value };
+                      updateField("deliveryMethods", next);
+                    }}
+                    placeholder="e.g. 2-3 business days"
+                    className="h-8 text-sm"
+                  />
+                </div>
+              </div>
+            ))}
+            {(!settings.deliveryMethods || settings.deliveryMethods.length === 0) && (
+              <p className="text-sm text-neutral-400 dark:text-neutral-500 text-center py-4">No delivery methods yet. Add one above.</p>
+            )}
           </div>
+        </div>
+      )}
+
+      {activeTab === "cta" && (
+        <div className="space-y-6">
+          <p className="text-sm text-neutral-500 dark:text-neutral-400">Control the Call-to-Action buttons shown on product pages. Changes apply to both mobile sticky bar and desktop layout.</p>
+          {(["addToCart", "buyNow", "call", "whatsapp"] as const).map((key) => {
+            const labels: Record<string, string> = { addToCart: "Add to Cart", call: "Call Button", whatsapp: "WhatsApp Button", buyNow: "Buy It Now Button" };
+            const btn = settings.ctaButtons?.[key] || { enabled: true, text: "", style: "pill" };
+            return (
+              <div key={key} className="rounded-lg border border-neutral-200 bg-neutral-50 p-4 space-y-3 dark:border-neutral-700 dark:bg-neutral-800">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm font-semibold text-neutral-800 dark:text-neutral-100">{labels[key]}</span>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <span className="text-sm text-neutral-600 dark:text-neutral-400">Enabled</span>
+                    <input
+                      type="checkbox"
+                      checked={btn.enabled}
+                      onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, enabled: e.target.checked } })}
+                      className="h-4 w-4 rounded"
+                    />
+                  </label>
+                </div>
+                <div className="grid gap-3 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3">
+                  <div className="space-y-1">
+                    <Label className="text-xs">Button Text</Label>
+                    <Input
+                      value={btn.text}
+                      onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, text: e.target.value } })}
+                      placeholder="Button label..."
+                      className="h-8 text-sm"
+                      disabled={!btn.enabled}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Mobile Label <span className="text-neutral-400 font-normal">(optional)</span></Label>
+                    <Input
+                      value={btn.mobileText || ""}
+                      onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, mobileText: e.target.value } })}
+                      placeholder={btn.text || "Same as button text"}
+                      className="h-8 text-sm"
+                      disabled={!btn.enabled}
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Shape</Label>
+                    <select
+                      value={btn.style}
+                      onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, style: e.target.value } })}
+                      disabled={!btn.enabled}
+                      className="h-8 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                    >
+                      <option value="pill">Pill (rounded)</option>
+                      <option value="rectangle">Rectangle (square)</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Font Weight</Label>
+                    <select
+                      value={btn.fontWeight || "semibold"}
+                      onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, fontWeight: e.target.value } })}
+                      disabled={!btn.enabled}
+                      className="h-8 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                    >
+                      <option value="normal">Regular</option>
+                      <option value="semibold">Semi-bold</option>
+                      <option value="bold">Bold</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1 sm:col-span-1">
+                    <Label className="text-xs">BG Color</Label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="color"
+                        value={btn.bgColor || "#2563eb"}
+                        onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, bgColor: e.target.value } })}
+                        disabled={!btn.enabled}
+                        className="h-8 w-10 cursor-pointer rounded border border-neutral-200 p-0.5 disabled:opacity-50 dark:border-neutral-700"
+                      />
+                      <input
+                        type="text"
+                        value={btn.bgColor || "#2563eb"}
+                        onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, bgColor: e.target.value } })}
+                        disabled={!btn.enabled}
+                        className="h-8 flex-1 rounded-md border border-neutral-200 bg-white px-2 text-xs disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                        placeholder="#2563eb"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1 sm:col-span-1">
+                    <Label className="text-xs">Text Color</Label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="color"
+                        value={btn.textColor || "#ffffff"}
+                        onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, textColor: e.target.value } })}
+                        disabled={!btn.enabled}
+                        className="h-8 w-10 cursor-pointer rounded border border-neutral-200 p-0.5 disabled:opacity-50 dark:border-neutral-700"
+                      />
+                      <input
+                        type="text"
+                        value={btn.textColor || "#ffffff"}
+                        onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, textColor: e.target.value } })}
+                        disabled={!btn.enabled}
+                        className="h-8 flex-1 rounded-md border border-neutral-200 bg-white px-2 text-xs disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                        placeholder="#ffffff"
+                      />
+                    </div>
+                  </div>
+                </div>
+                {/* Preview */}
+                {btn.enabled && (
+                  <div className="pt-1">
+                    <Label className="text-xs text-neutral-500 dark:text-neutral-400 mb-1.5 block">Preview</Label>
+                    <button
+                      type="button"
+                      style={{
+                        backgroundColor: btn.bgColor || (key === "whatsapp" ? "#16a34a" : key === "call" ? "#111827" : key === "buyNow" ? "#f97316" : "#2563eb"),
+                        color: btn.textColor || "#ffffff",
+                      }}
+                      className={`px-5 py-2 text-sm transition-opacity hover:opacity-90 ${btn.style === "pill" ? "rounded-full" : "rounded-[4px]"} ${
+                        btn.fontWeight === "bold" ? "font-bold" : btn.fontWeight === "normal" ? "font-normal" : "font-semibold"
+                      }`}
+                    >
+                      {btn.text || labels[key]}
+                    </button>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
       )}
 
@@ -780,30 +1059,9 @@ export default function SettingsPage() {
                         keep important text away from the edges.
                       </p>
                     </div>
-                    <div className="space-y-2">
-                      <Label>Auto-scroll speed</Label>
-                      <div className="flex gap-2">
-                        {[3000, 5000].map((interval) => (
-                          <button
-                            key={interval}
-                            type="button"
-                            onClick={() =>
-                              updateField("heroAutoplayInterval", interval)
-                            }
-                            className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
-                              settings.heroAutoplayInterval === interval
-                                ? "border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-black"
-                                : "border-neutral-200 hover:border-neutral-400 dark:border-neutral-700 dark:hover:border-neutral-500"
-                            }`}
-                          >
-                            {interval / 1000}s
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    {settings.heroImageUrls.length > 0 ? (
+                                        {settings.heroImageUrls.length > 0 ? (
                       <div className="space-y-3">
-                        {settings.heroImageUrls.map((url, index) => (
+                        {settings.heroImageUrls.slice(0, 1).map((url, index) => (
                           <div
                             key={`${url}-${index}`}
                             className="relative aspect-[4/1] w-full overflow-hidden rounded-lg border border-neutral-200 bg-neutral-100 dark:border-neutral-700 dark:bg-neutral-900"
@@ -814,7 +1072,7 @@ export default function SettingsPage() {
                               className="h-full w-full object-contain"
                             />
                             <div className="absolute left-2 top-2 rounded-full bg-black/60 px-2 py-0.5 text-xs text-white">
-                              Banner {index + 1}
+                              Banner
                             </div>
                             <button
                               type="button"
@@ -835,41 +1093,27 @@ export default function SettingsPage() {
                     ) : null}
                     <Input
                       type="file"
-                      multiple
                       accept="image/*"
                       disabled={uploadingHero}
                       onChange={async (e) => {
-                        const files = Array.from(
-                          e.target.files || [],
-                        ) as File[];
-                        if (!files.length) return;
+                        const file = e.target.files?.[0];
+                        if (!file) return;
                         setUploadingHero(true);
                         try {
-                          const uploadedUrls: string[] = [];
-                          for (const file of files) {
-                            const form = new FormData();
-                            form.append("file", file);
-                            const res = await fetch("/api/admin/upload", {
-                              method: "POST",
-                              body: form,
-                            });
-                            const data = await res.json();
-                            if (data.url) {
-                              uploadedUrls.push(data.url);
-                            } else {
-                              toast.error(data.error || "Upload failed");
-                            }
+                          const form = new FormData();
+                          form.append("file", file);
+                          const res = await fetch("/api/admin/upload", {
+                            method: "POST",
+                            body: form,
+                          });
+                          const data = await res.json();
+                          if (data.url) {
+                            updateField("heroImageUrls", [data.url]);
+                            updateField("heroImageUrl", data.url);
+                            toast.success("Hero image uploaded");
+                          } else {
+                            toast.error(data.error || "Upload failed");
                           }
-                          const next = [
-                            ...settings.heroImageUrls,
-                            ...uploadedUrls,
-                          ];
-                          updateField("heroImageUrls", next);
-                          updateField("heroImageUrl", next[0] || "");
-                          if (uploadedUrls.length)
-                            toast.success(
-                              `${uploadedUrls.length} banner(s) uploaded`,
-                            );
                         } catch {
                           toast.error("Upload failed");
                         } finally {
@@ -1023,9 +1267,7 @@ export default function SettingsPage() {
                               const name = e.target.value;
                               setSettings((prev) => {
                                 const next = [...prev.scripts];
-                                const current = next[index];
-                                if (!current) return prev;
-                                next[index] = { ...current, name };
+                                next[index] = { ...next[index], name } as ScriptSnippet;
                                 return { ...prev, scripts: next };
                               });
                             }}
@@ -1039,9 +1281,7 @@ export default function SettingsPage() {
                             const type = e.target.value as ScriptType;
                             setSettings((prev) => {
                               const next = [...prev.scripts];
-                              const current = next[index];
-                              if (!current) return prev;
-                              next[index] = { ...current, type };
+                              next[index] = { ...next[index], type } as ScriptSnippet;
                               return { ...prev, scripts: next };
                             });
                           }}
@@ -1058,9 +1298,7 @@ export default function SettingsPage() {
                             const location = e.target.value as ScriptLocation;
                             setSettings((prev) => {
                               const next = [...prev.scripts];
-                              const current = next[index];
-                              if (!current) return prev;
-                              next[index] = { ...current, location };
+                              next[index] = { ...next[index], location } as ScriptSnippet;
                               return { ...prev, scripts: next };
                             });
                           }}
@@ -1075,12 +1313,10 @@ export default function SettingsPage() {
                           onCheckedChange={(checked) => {
                             setSettings((prev) => {
                               const next = [...prev.scripts];
-                              const current = next[index];
-                              if (!current) return prev;
-                              next[index] = {
-                                ...current,
+                                                            next[index] = {
+                                ...next[index],
                                 enabled: checked,
-                              };
+                              } as ScriptSnippet;
                               return { ...prev, scripts: next };
                             });
                           }}
@@ -1100,9 +1336,7 @@ export default function SettingsPage() {
                           const code = e.target.value;
                           setSettings((prev) => {
                             const next = [...prev.scripts];
-                            const current = next[index];
-                            if (!current) return prev;
-                            next[index] = { ...current, code };
+                            next[index] = { ...next[index], code } as ScriptSnippet;
                             return { ...prev, scripts: next };
                           });
                         }}
@@ -1116,13 +1350,11 @@ export default function SettingsPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              setSettings((prev) => {
+                                                            setSettings((prev) => {
                                 const next = [...prev.scripts];
-                                const current = next[index];
-                                const previous = next[index - 1];
-                                if (!current || !previous) return prev;
-                                next[index - 1] = current;
-                                next[index] = previous;
+                                const temp = next[index - 1]!;
+                                next[index - 1] = next[index]!;
+                                next[index] = temp;
                                 return { ...prev, scripts: next };
                               });
                             }}
@@ -1135,13 +1367,11 @@ export default function SettingsPage() {
                           <button
                             type="button"
                             onClick={() => {
-                              setSettings((prev) => {
+                                                            setSettings((prev) => {
                                 const next = [...prev.scripts];
-                                const current = next[index];
-                                const following = next[index + 1];
-                                if (!current || !following) return prev;
-                                next[index] = following;
-                                next[index + 1] = current;
+                                const temp = next[index]!;
+                                next[index] = next[index + 1]!;
+                                next[index + 1] = temp;
                                 return { ...prev, scripts: next };
                               });
                             }}
@@ -1179,11 +1409,9 @@ export default function SettingsPage() {
                             if (index === 0) return;
                             setSettings((prev) => {
                               const next = [...prev.scripts];
-                              const current = next[index];
-                              const previous = next[index - 1];
-                              if (!current || !previous) return prev;
-                              next[index - 1] = current;
-                              next[index] = previous;
+                              const temp = next[index - 1]!;
+                              next[index - 1] = next[index]!;
+                              next[index] = temp;
                               return { ...prev, scripts: next };
                             });
                           }}
@@ -1198,11 +1426,9 @@ export default function SettingsPage() {
                             if (index === settings.scripts.length - 1) return;
                             setSettings((prev) => {
                               const next = [...prev.scripts];
-                              const current = next[index];
-                              const following = next[index + 1];
-                              if (!current || !following) return prev;
-                              next[index] = following;
-                              next[index + 1] = current;
+                              const temp = next[index]!;
+                              next[index] = next[index + 1]!;
+                              next[index + 1] = temp;
                               return { ...prev, scripts: next };
                             });
                           }}
@@ -1246,9 +1472,7 @@ export default function SettingsPage() {
                         onCheckedChange={(checked) => {
                           setSettings((prev) => {
                             const next = [...prev.scripts];
-                            const current = next[index];
-                            if (!current) return prev;
-                            next[index] = { ...current, enabled: checked };
+                            next[index] = { ...next[index], enabled: checked } as ScriptSnippet;
                             return { ...prev, scripts: next };
                           });
                         }}
@@ -1271,6 +1495,94 @@ export default function SettingsPage() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      )}
+
+      {activeTab === "payments" && (
+        <div className="space-y-6">
+          <div>
+            <h3 className="text-lg font-medium">Payment Methods</h3>
+            <p className="text-sm text-neutral-500">
+              Enable, disable, and rename the payment options shown at checkout.
+            </p>
+          </div>
+
+          <div className="space-y-4">
+            {settings.paymentMethods.map((method, index) => (
+              <div
+                key={method.id}
+                className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-700"
+              >
+                <div className="flex items-center justify-between gap-4">
+                  <div className="flex-1 space-y-3">
+                    <div className="space-y-1">
+                      <Label htmlFor={`payment-name-${method.id}`}>
+                        Display name
+                      </Label>
+                      <Input
+                        id={`payment-name-${method.id}`}
+                        value={method.name}
+                        onChange={(e) => {
+                          const name = e.target.value;
+                          setSettings((prev) => {
+                            const next = [...prev.paymentMethods];
+                            next[index] = { ...next[index]!, name } as PaymentMethod;
+                            return { ...prev, paymentMethods: next };
+                          });
+                        }}
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label htmlFor={`payment-desc-${method.id}`}>
+                        Description
+                      </Label>
+                      <Input
+                        id={`payment-desc-${method.id}`}
+                        value={method.description}
+                        onChange={(e) => {
+                          const description = e.target.value;
+                          setSettings((prev) => {
+                            const next = [...prev.paymentMethods];
+                            next[index] = {
+                              ...next[index]!,
+                              description,
+                            } as PaymentMethod;
+                            return { ...prev, paymentMethods: next };
+                          });
+                        }}
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={method.enabled}
+                      onCheckedChange={(checked) => {
+                        setSettings((prev) => {
+                          const next = [...prev.paymentMethods];
+                          next[index] = {
+                            ...next[index]!,
+                            enabled: checked,
+                          } as PaymentMethod;
+                          return { ...prev, paymentMethods: next };
+                        });
+                      }}
+                    />
+                    <span className="text-sm text-neutral-600">
+                      {method.enabled ? "Enabled" : "Disabled"}
+                    </span>
+                  </div>
+                </div>
+              </div>
+            ))}
+
+            {settings.paymentMethods.length === 0 && (
+              <div className="rounded-lg border border-dashed border-neutral-300 p-8 text-center dark:border-neutral-700">
+                <p className="text-neutral-500">
+                  No payment methods configured.
+                </p>
+              </div>
+            )}
           </div>
         </div>
       )}

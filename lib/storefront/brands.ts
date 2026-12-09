@@ -1,36 +1,31 @@
 import { connectDB } from "@/lib/mongodb";
 import { unstable_cache } from "next/cache";
 
-async function loadBrands() {
+async function getBrandsFromDB() {
   const db = await connectDB();
-  return db.collection("brands")
+  const docs = await db.collection("brands")
     .find()
     .sort({ createdAt: -1 })
     .toArray();
+
+  // Return serializable, clean objects (no ObjectId/Date).
+  return docs.map((b) => ({
+    _id: b._id?.toString?.() || String(b._id),
+    name: b.name,
+    slug: b.slug,
+    imageUrl: b.imageUrl,
+    createdAt: b.createdAt?.toISOString?.() || b.createdAt,
+    updatedAt: b.updatedAt?.toISOString?.() || b.updatedAt,
+  }));
 }
 
-async function loadBrandBySlug(slug: string) {
+export const getBrands = unstable_cache(
+  getBrandsFromDB,
+  ["all-brands"],
+  { revalidate: 3600, tags: ["brands", "all-brands"] },
+);
+
+export async function getBrandBySlug(slug: string) {
   const db = await connectDB();
   return db.collection("brands").findOne({ slug });
-}
-
-
-const getCachedBrands = unstable_cache(
-  loadBrands,
-  ["store-brands-v1"],
-  { revalidate: 300, tags: ["store-brands"] },
-);
-
-const getCachedBrandBySlug = unstable_cache(
-  async (slug: string) => loadBrandBySlug(slug),
-  ["store-brand-by-slug-v1"],
-  { revalidate: 300, tags: ["store-brands"] },
-);
-
-export function getBrands() {
-  return getCachedBrands();
-}
-
-export function getBrandBySlug(slug: string) {
-  return getCachedBrandBySlug(slug);
 }

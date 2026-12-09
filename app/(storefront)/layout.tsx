@@ -1,4 +1,5 @@
 import { CartProvider } from "components/cart/cart-context";
+import { WishlistProvider } from "components/wishlist/wishlist-context";
 import { AnnouncementBar } from "components/layout/announcement-bar";
 import Footer from "components/layout/footer";
 import { Navbar } from "components/layout/navbar";
@@ -123,9 +124,16 @@ export default async function StorefrontLayout({
 
       <HeadScripts scripts={settings.scripts} />
 
+      <WishlistProvider>
       <CartProvider>
         <div className="flex min-h-screen flex-col">
-          <AnnouncementBar />
+          {settings.announcementBar && settings.announcementText && (
+            <AnnouncementBar
+              text={settings.announcementText}
+              link={settings.announcementLink || undefined}
+              bgColor={settings.primaryColor}
+            />
+          )}
           <Navbar menu={menu} categories={categories} pages={footerMenu} settings={settings} />
                     <main className="flex-1 bg-neutral-50">
             {children}
@@ -133,8 +141,10 @@ export default async function StorefrontLayout({
           <Footer />
         </div>
       </CartProvider>
+      </WishlistProvider>
 
       <BodyEndScripts scripts={settings.scripts} />
     </>
   );
 }
+

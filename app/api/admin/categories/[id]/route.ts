@@ -1,6 +1,6 @@
 import { connectDB } from "@/lib/mongodb";
-import { invalidateStorefrontCache } from "@/lib/storefront/cache";
 import { ObjectId } from "mongodb";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { NextRequest, NextResponse } from "next/server";
 
 const slugify = (str: string) =>
@@ -37,7 +37,12 @@ export async function PUT(
       { returnDocument: "after" }
     );
     if (!category) return NextResponse.json({ error: "Not found" }, { status: 404 });
-    invalidateStorefrontCache("store-categories", "store-products");
+
+    // Categories render on the homepage — clear its cache immediately.
+    revalidatePath("/");
+    revalidateTag("categories", "default");
+    revalidateTag("all-categories", "default");
+
     return NextResponse.json(category);
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
@@ -62,7 +67,9 @@ export async function DELETE(
         return NextResponse.json({ error: "Cannot delete category with products" }, { status: 400 });
       }
       await db.collection("categories").deleteOne({ _id: new ObjectId(id) });
-      invalidateStorefrontCache("store-categories", "store-products");
+      revalidatePath("/");
+      revalidateTag("categories", "default");
+      revalidateTag("all-categories", "default");
       return NextResponse.json({ message: "Category permanently deleted" });
     }
 
@@ -70,9 +77,13 @@ export async function DELETE(
       { _id: new ObjectId(id) },
       { $set: { deletedAt: new Date(), updatedAt: new Date() } }
     );
-    invalidateStorefrontCache("store-categories", "store-products");
+    revalidatePath("/");
+    revalidateTag("categories", "default");
+    revalidateTag("all-categories", "default");
     return NextResponse.json({ message: "Category moved to trash" });
   } catch (error: any) {
     return NextResponse.json({ error: error.message }, { status: 500 });
   }
 }
+
+

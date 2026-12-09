@@ -1,31 +1,8 @@
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 import { Breadcrumbs } from "components/breadcrumbs";
 import Grid from "components/grid";
 import ProductGridItems from "components/layout/product-grid-items";
 import Collections from "components/layout/search/collections";
-import FilterList from "components/layout/search/filter";
-import { StickyWhatsAppButton } from "components/layout/sticky-whatsapp-button";
 import { Pagination } from "components/pagination";
-import { sorting } from "lib/storefront/constants";
 import { getProducts } from "lib/storefront/products";
 import { getStoreSettings } from "lib/storefront/settings";
 import { baseUrl } from "lib/utils";
@@ -57,8 +34,6 @@ export async function generateMetadata() {
   };
 }
 
-const DEFAULT_CATEGORY = "mens-watch";
-
 export default async function ShopPage(props: {
   searchParams?: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
@@ -72,7 +47,6 @@ export default async function ShopPage(props: {
     getStoreSettings(),
     getProducts({
       search: searchValue,
-      category: DEFAULT_CATEGORY,
       sort,
       limit: 12,
       page,
@@ -80,86 +54,60 @@ export default async function ShopPage(props: {
   ]);
   const resultsText = products.length > 1 ? "results" : "result";
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-        return (
+  return (
     <>
-      {/* Header toolbar row with top spacing */}
-      <div className="pt-4 md:pt-6">
-        <div className="flex items-center gap-2 border-b border-neutral-100 pb-4 sm:gap-3">
-          <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
-          <Collections horizontal defaultPath="/product-category/mens-watch" />
-          <div className="ml-auto">
-            <FilterList list={sorting} title="Sort by" horizontal />
+      {/* Toolbar section with subtle background - compact version */}
+      <div className="sticky-toolbar bg-gradient-to-b from-neutral-100/70 to-neutral-50 border-b border-neutral-200 shadow-lg">
+        <div className="mx-auto max-w-(--breakpoint-2xl) px-4 py-1.5 sm:py-2">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="min-w-0 flex-1">
+              <div className="sm:hidden">
+                <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop" }]} titleOnMobile />
+              </div>
+              <div className="hidden items-center gap-3 sm:flex">
+                <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "Shop" }]} />
+                <h1 className="truncate text-lg font-bold sm:text-2xl">Shop</h1>
+              </div>
+            </div>
+            <div className="flex-none">
+              <Collections horizontal defaultPath="/shop" />
+            </div>
           </div>
         </div>
       </div>
-      {searchValue ? (
-        <p className="mb-4 text-sm text-neutral-700">
-          {products.length === 0
-            ? "There are no products that match "
-            : `Showing ${products.length} ${resultsText} for `}
-          <span className="font-bold">&quot;{searchValue}&quot;</span>
-        </p>
-      ) : null}
-      {products.length > 0 ? (
-        <>
-          <Grid className="grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5">
-            <ProductGridItems products={products} />
-          </Grid>
-          <Pagination page={page} totalPages={totalPages} />
-        </>
-      ) : null}
 
+      {/* Main content area */}
+      <div className="mx-auto max-w-(--breakpoint-2xl) px-4 pb-4">
+        {/* Search banner */}
+        {searchValue ? (
+          <div className="mt-4 rounded-lg border border-blue-100 bg-blue-50/80 px-4 py-3">
+            <p className="text-sm text-blue-800">
+              {products.length === 0
+                ? "There are no products that match "
+                : `Showing ${products.length} ${resultsText} for `}
+              <span className="font-bold">&quot;{searchValue}&quot;</span>
+            </p>
+          </div>
+        ) : null}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-      <StickyWhatsAppButton
-        phone={settings.whatsappPhone || settings.storePhone}
-        message="Hi, I'm browsing your shop and have a question."
-      />
+        {/* Products */}
+        {products.length > 0 ? (
+          <>
+            <Grid className="mt-4 grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-4 2xl:grid-cols-5">
+              <ProductGridItems products={products} />
+            </Grid>
+            <Pagination page={page} totalPages={totalPages} />
+          </>
+        ) : (
+          <div className="mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-neutral-200 bg-neutral-50/50 px-6 py-16 text-center">
+            <div className="mb-3 text-4xl">🔍</div>
+            <h3 className="text-lg font-semibold text-neutral-800">No products found</h3>
+            <p className="mt-1 text-sm text-neutral-500">
+              Try adjusting your search or filter criteria
+            </p>
+          </div>
+        )}
+      </div>
     </>
   );
 }

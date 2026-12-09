@@ -11,12 +11,13 @@ import Prose from "components/prose";
 import { HIDDEN_PRODUCT_TAG } from "lib/constants";
 import { Image } from "lib/sfcc/types";
 import { getProductBySlug, getRelatedProducts } from "lib/storefront/products";
+import { ProductReviews } from "components/product/product-reviews";
 import { getStoreSettings } from "lib/storefront/settings";
 import { baseUrl } from "lib/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 3600;
 
 export async function generateMetadata(props: {
   params: Promise<{ handle: string }>;
@@ -85,8 +86,19 @@ export default async function ProductPage(props: {
     ]);
     if (!product) return notFound();
 
-    const productUrl = `${baseUrl}/product/${params.handle}`;
-    const variantOffers = product.variants.map((v) => ({
+
+
+
+
+
+
+
+
+
+
+
+        const productUrl = `${baseUrl}/product/${params.handle}`;
+    const variantOffers = (product.variants || []).map((v) => ({
       "@type": "Offer",
       name: v.title,
       price: v.price.amount,
@@ -98,17 +110,41 @@ export default async function ProductPage(props: {
       sku: v.id,
     }));
 
+
+
+
+
+
+
+
+        // Seeded dummy rating for structured data — matches what product-rating-summary.tsx shows
+    function seededRand(seed: string) {
+      let h = 0;
+      for (let i = 0; i < seed.length; i++) h = Math.imul(31, h) + seed.charCodeAt(i) | 0;
+      return Math.abs(h) / 2147483647;
+    }
+    const sr = seededRand(product.handle);
+    const dummyRating = parseFloat((4.5 + sr * 0.5).toFixed(1));
+    const dummyReviewCount = Math.floor(15 + sr * 85);
+
     const productJsonLd = {
       "@context": "https://schema.org",
       "@type": "Product",
       name: product.title,
       description: product.description,
-      image: product.featuredImage.url,
+      image: product.featuredImage?.url || product.images?.[0]?.url,
       url: productUrl,
       sku: (product as any).sku,
       brand: {
         "@type": "Brand",
         name: (product as any).brandName || product.title.split(" ")[0],
+      },
+      aggregateRating: {
+        "@type": "AggregateRating",
+        ratingValue: dummyRating,
+        reviewCount: dummyReviewCount,
+        bestRating: 5,
+        worstRating: 1,
       },
       offers: variantOffers.length > 1
         ? {
@@ -116,9 +152,11 @@ export default async function ProductPage(props: {
             availability: product.availableForSale
               ? "https://schema.org/InStock"
               : "https://schema.org/OutOfStock",
-            priceCurrency: product.currencyCode,
-            highPrice: product.priceRange.maxVariantPrice.amount,
-            lowPrice: product.priceRange.minVariantPrice.amount,
+
+
+                                    priceCurrency: product.currencyCode,
+            highPrice: product.priceRange?.maxVariantPrice?.amount,
+            lowPrice: product.priceRange?.minVariantPrice?.amount,
             offerCount: variantOffers.length,
             offers: variantOffers,
           }
@@ -135,11 +173,12 @@ export default async function ProductPage(props: {
       { label: product.title },
     ];
 
+        const safeVariants = product.variants || [];
     const defaultVariant = product.defaultVariant
-      ? product.variants.find((v) => v.title === product.defaultVariant)
-      : product.variants.length === 1 ? product.variants[0] : undefined;
-    const viewContentVariantId = defaultVariant?.id || product.variants[0]?.id || product.id;
-    const viewContentPrice = Number(defaultVariant?.price?.amount || product.variants[0]?.price?.amount || 0);
+      ? safeVariants.find((v) => v.title === product.defaultVariant)
+      : safeVariants.length === 1 ? safeVariants[0] : undefined;
+    const viewContentVariantId = defaultVariant?.id || safeVariants[0]?.id || product.id;
+    const viewContentPrice = Number(defaultVariant?.price?.amount || safeVariants[0]?.price?.amount || 0);
 
     return (
       <div>
@@ -162,23 +201,20 @@ export default async function ProductPage(props: {
 
                 <div className="mx-auto w-full max-w-none px-0 pb-24 md:px-4 md:pb-6 lg:max-w-(--breakpoint-5xl) md:pt-0">
           {/* Spacer – maintains the margin where breadcrumbs originally lived */}
-          <div className="h-1" aria-hidden="true" />
           <ProductProvider>
 
 
-            {/* ── MOBILE: compact stacked layout ── */}
+                        {/* ── MOBILE: compact stacked layout ── */}
             <div className="lg:hidden">
-              {/* Image */}
-
-
-              <div className="bg-white px-2 pt-0.5 pb-0">
+                            {/* Image - clean white card for mobile contrast */}
+              <div className="border-b border-neutral-200 bg-white md:rounded-2xl md:border md:border-neutral-200 md:shadow-sm md:overflow-hidden">
                 <Suspense
                   fallback={
-                    <div className="relative w-full aspect-[4/3] max-h-[48vw] overflow-hidden rounded-xl bg-neutral-100" />
+                    <div className="relative w-full aspect-[4/3] max-h-[48vw] overflow-hidden bg-neutral-100" />
                   }
                 >
-                  <Gallery
-                    images={product.images.slice(0, 5).map((image: Image) => ({
+                                    <Gallery
+                    images={(product.images || []).slice(0, 5).map((image: Image) => ({
                       src: image.url,
                       altText: image.altText,
                     }))}
@@ -186,21 +222,24 @@ export default async function ProductPage(props: {
                 </Suspense>
               </div>
 
-              {/* Title + Price + Variants + Actions all in one block */}
+                            {/* Title + Price + Variants + Actions all in one block */}
               {/* Breadcrumbs (Home > Category) appear above the title via ProductDescription */}
               <div className="bg-white px-3 pt-1.5 pb-3 border-t border-neutral-100">
                 <Suspense fallback={null}>
-                  <ProductDescription product={product} compact breadcrumbs={breadcrumbItems} />
+                  <ProductDescription
+                    product={product}
+                    compact
+                    breadcrumbs={breadcrumbItems}
+                    actions={
+                      <ProductActions
+                        product={product}
+                        whatsappPhone={settings.whatsappPhone || settings.storePhone}
+                        storePhone={settings.storePhone}
+                        ctaButtons={settings.ctaButtons}
+                      />
+                    }
+                  />
                 </Suspense>
-                <div className="mt-2.5">
-                  <Suspense fallback={null}>
-                    <ProductActions
-                      product={product}
-                      whatsappPhone={settings.whatsappPhone || settings.storePhone}
-                      storePhone={settings.storePhone}
-                    />
-                  </Suspense>
-                </div>
               </div>
             </div>
 
@@ -469,29 +508,46 @@ export default async function ProductPage(props: {
 
 
 
-                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                <div className="hidden lg:grid gap-4 mt-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)_minmax(260px,0.72fr)] items-start">
+                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            {/* ── DESKTOP: 3-column grid ── */}
+            <div className="hidden lg:grid gap-4 mt-4 lg:grid-cols-[minmax(0,1.15fr)_minmax(320px,0.85fr)_minmax(260px,0.72fr)] items-start">
 
 
-                                                                                                              <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
-                                                                                                                <div className="p-3 md:p-4">
-                                                                                                                  <Suspense
-                                                                                                                    fallback={
-                                                                                                                      <div className="relative aspect-square h-full max-h-[400px] w-full overflow-hidden rounded-xl bg-neutral-100" />
-                                                                                                                    }
-                                                                                                                  >
-                                                                                                                    <Gallery
-                                                                                                                      images={product.images.slice(0, 5).map((image: Image) => ({
-                                                                                                                        src: image.url,
-                                                                                                                        altText: image.altText,
-                                                                                                                      }))}
-                                                                                                                    />
-                                                                                                                  </Suspense>
-                                                                                                                </div>
-                                                                                                              </div>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+                                                        {/* Image - white card wrapper for visual separation */}
+              <div className="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm">
+                <Suspense
+                  fallback={
+                    <div className="relative aspect-square h-full max-h-[400px] w-full overflow-hidden bg-neutral-100" />
+                  }
+                >
+                  <Gallery
+                    images={(product.images || []).slice(0, 5).map((image: Image) => ({
+                      src: image.url,
+                      altText: image.altText,
+                    }))}
+                  />
+                </Suspense>
+              </div>
 
                                                                                                               {/* Second column: breadcrumbs appear above the title via ProductDescription */}
 
-                                                                                                              <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden self-start">
+                                                                                                                                                                                                                            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden self-start">
+                                                                                                                <div className="border-b border-neutral-200 bg-neutral-50/70 px-4 py-2.5 md:px-5">
+                                                                                                                  <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-neutral-500">Product Details</h2>
+                                                                                                                </div>
                                                                                                                 <div className="p-4 md:p-5 overflow-y-auto">
                                                                                                                   <Suspense fallback={null}>
                                                                                                                     <ProductDescription product={product} breadcrumbs={breadcrumbItems} />
@@ -500,13 +556,17 @@ export default async function ProductPage(props: {
                                                                                                               </div>
 
 
-                                                                                                              <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+                                                                                                                                                                                                                            <div className="rounded-2xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+                                                                                                                <div className="border-b border-neutral-200 bg-neutral-50/70 px-4 py-2.5 md:px-5">
+                                                                                                                  <h2 className="text-xs font-bold uppercase tracking-[0.18em] text-neutral-500">Purchase Options</h2>
+                                                                                                                </div>
                                                                                                                 <div className="p-4 md:p-5">
                                                                                                                   <Suspense fallback={null}>
                                                                                                                     <ProductActions
                                                                                                                       product={product}
                                                                                                                       whatsappPhone={settings.whatsappPhone || settings.storePhone}
                                                                                                                       storePhone={settings.storePhone}
+                                                                                                                      ctaButtons={settings.ctaButtons}
                                                                                                                     />
                                                                                                                   </Suspense>
                                                                                                                 </div>
@@ -643,19 +703,20 @@ export default async function ProductPage(props: {
 
 
           </ProductProvider>
-          {product.descriptionHtml ? (
-
-
-
-
-            <div className="mt-3 mb-4 rounded-none border border-neutral-200 bg-white p-4 shadow-sm md:mx-0 md:mt-6 md:mb-6 md:p-8 md:rounded-2xl">
-              <h2 className="mb-2 text-lg font-bold text-neutral-900 md:mb-4 md:text-2xl">Product Description</h2>
-              <Prose
-                className="text-sm leading-relaxed text-neutral-700"
-                html={product.descriptionHtml}
-              />
+                    {product.descriptionHtml ? (
+                      <div className="mx-3 mb-4 mt-2 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm md:mx-0 md:mt-6 md:mb-6">
+              <div className="border-b border-neutral-200 bg-neutral-50/70 px-4 py-3 md:px-8 md:py-4">
+                <h2 className="text-lg font-bold text-neutral-900 md:text-2xl">Product Description</h2>
+              </div>
+              <div className="p-4 md:p-8">
+                <Prose
+                  className="text-sm leading-relaxed text-neutral-700"
+                  html={product.descriptionHtml}
+                />
+              </div>
             </div>
           ) : null}
+          <ProductReviews productHandle={params.handle} />
           <RelatedProducts
             categoryId={product.categoryId}
             categorySlug={product.categorySlug}
@@ -689,15 +750,17 @@ async function RelatedProducts({
   const items = relatedProducts.slice(0, 4);
 
   return (
-    <div className="mx-3 mt-4 mb-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm md:mx-0 md:mt-6 md:mb-6 md:p-8">
-      <h2 className="mb-4 text-2xl font-bold text-neutral-900 md:mb-6">Related Products</h2>
-      <ul className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <div className="mx-3 mt-4 mb-4 overflow-hidden rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm md:mx-0 md:mt-6 md:mb-6 md:p-8">
+      <div className="-mx-5 -mt-5 mb-4 border-b border-neutral-200 bg-neutral-50/70 px-5 py-3 md:-mx-8 md:-mt-8 md:mb-6 md:px-8 md:py-4">
+        <h2 className="text-lg font-bold text-neutral-900 md:text-2xl">Related Products</h2>
+      </div>
+      <ul className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         {items.map((product: any) => (
-          <li key={product.handle} className="aspect-square">
+          <li key={product.handle}>
             <Link
-              className="relative block h-full w-full"
               href={`/product/${product.handle}`}
               prefetch={true}
+              className="block"
             >
               <GridTileImage
                 alt={product.title}
@@ -707,6 +770,7 @@ async function RelatedProducts({
                   amountMax: product.priceRange.maxVariantPrice.amount,
                   currencyCode: product.currencyCode,
                 }}
+                comparePrice={product.comparePrice?.amount}
                 src={product.featuredImage?.url}
                 fill
                 sizes="(min-width: 1024px) 25vw, 50vw"
