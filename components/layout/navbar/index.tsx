@@ -170,7 +170,7 @@ export function Navbar({
                 <img
                   src={settings.logoUrl}
                   alt={settings.storeName}
-                  className="h-8 w-auto max-w-[130px] object-contain md:h-10 md:max-w-[150px]"
+                  className="h-12 w-auto max-w-[200px] object-contain md:h-14 md:max-w-[240px]"
                 />
               ) : (
                 <>
