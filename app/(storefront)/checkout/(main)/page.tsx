@@ -492,7 +492,7 @@ export default function CheckoutPage() {
                 </div>
               </div>
             )}
-            {isFreeShipping && (
+            {false && isFreeShipping && (
               <div className="flex items-center gap-2 rounded-md border border-green-200 bg-green-50 px-3 py-2.5">
                 <svg className="h-4 w-4 text-green-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
