@@ -9,7 +9,8 @@ import { Product, ProductVariant } from "lib/sfcc/types";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 
-type CtaBtn = { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
+type CtaBtn = { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string; effect?: string };
+const fxClass = (e?: string) => (e && e !== "none" ? `cta-fx-${e}` : "");
 type CtaButtons = { addToCart: CtaBtn; call: CtaBtn; whatsapp: CtaBtn; buyNow: CtaBtn };
 
 const defaultCta: CtaButtons = {
@@ -95,6 +96,7 @@ export function ProductActions({
       "flex w-full items-center justify-center gap-2 tracking-wide",
       shapeClass(resolvedCta.buyNow?.style || "rectangle"),
       weightClass(resolvedCta.buyNow?.fontWeight),
+      fxClass(resolvedCta.buyNow?.effect),
       !className && "p-4",
       className
     );
@@ -151,6 +153,7 @@ export function ProductActions({
       "flex w-full items-center justify-center gap-2 tracking-wide",
       shapeClass(resolvedCta.addToCart.style),
       weightClass(resolvedCta.addToCart.fontWeight),
+      fxClass(resolvedCta.addToCart.effect),
       !className && "p-4",
       className
     );
@@ -187,7 +190,7 @@ export function ProductActions({
         {storePhoneClean && resolvedCta.call.enabled && (
           <button
             onClick={() => { if (showPhone) { window.location.href = telLink; } else { setShowPhone(true); } }}
-            className={`relative flex w-full items-center justify-center border-2 p-4 tracking-wide transition-colors ${shapeClass(resolvedCta.call.style)} ${weightClass(resolvedCta.call.fontWeight)}`}
+            className={`relative flex w-full items-center justify-center border-2 p-4 tracking-wide transition-colors ${shapeClass(resolvedCta.call.style)} ${weightClass(resolvedCta.call.fontWeight)} ${fxClass(resolvedCta.call.effect)}`}
             style={{ borderColor: resolvedCta.call.bgColor || "#111827", color: resolvedCta.call.textColor === "#ffffff" ? (resolvedCta.call.bgColor || "#111827") : (resolvedCta.call.textColor || "#111827"), backgroundColor: "transparent" }}
             type="button"
           >
@@ -199,7 +202,7 @@ export function ProductActions({
             href={whatsappLink}
             target="_blank"
             rel="noopener noreferrer"
-            className={`relative flex w-full items-center justify-center p-4 tracking-wide transition-colors hover:opacity-90 ${shapeClass(resolvedCta.whatsapp.style)} ${weightClass(resolvedCta.whatsapp.fontWeight)}`}
+            className={`relative flex w-full items-center justify-center p-4 tracking-wide transition-colors hover:opacity-90 ${shapeClass(resolvedCta.whatsapp.style)} ${weightClass(resolvedCta.whatsapp.fontWeight)} ${fxClass(resolvedCta.whatsapp.effect)}`}
             style={{ backgroundColor: resolvedCta.whatsapp.bgColor || "#16a34a", color: resolvedCta.whatsapp.textColor || "#ffffff" }}
           >
             {resolvedCta.whatsapp.text || "WhatsApp"}
@@ -216,7 +219,7 @@ export function ProductActions({
             href={whatsappLink}
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex w-full items-center justify-center gap-1.5 p-3 text-sm ${shapeClass(resolvedCta.whatsapp.style)} ${weightClass(resolvedCta.whatsapp.fontWeight)}`}
+            className={`flex w-full items-center justify-center gap-1.5 p-3 text-sm ${shapeClass(resolvedCta.whatsapp.style)} ${weightClass(resolvedCta.whatsapp.fontWeight)} ${fxClass(resolvedCta.whatsapp.effect)}`}
             style={{ backgroundColor: resolvedCta.whatsapp.bgColor || "#16a34a", color: resolvedCta.whatsapp.textColor || "#ffffff" }}
           >
             <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">
@@ -228,7 +231,7 @@ export function ProductActions({
         {storePhoneClean && resolvedCta.call.enabled && (
           <a
             href={telLink}
-            className={`flex w-full items-center justify-center gap-1.5 border-2 border-neutral-900 p-3 text-sm text-neutral-900 ${shapeClass(resolvedCta.call.style)} ${weightClass(resolvedCta.call.fontWeight)}`}
+            className={`flex w-full items-center justify-center gap-1.5 border-2 border-neutral-900 p-3 text-sm text-neutral-900 ${shapeClass(resolvedCta.call.style)} ${weightClass(resolvedCta.call.fontWeight)} ${fxClass(resolvedCta.call.effect)}`}
           >
             {resolvedCta.call.text || "Call to Order"}
           </a>
@@ -300,7 +303,7 @@ export function ProductActions({
               href={whatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              className={`flex w-full items-center justify-center gap-2 py-2.5 text-sm ${shapeClass(resolvedCta.whatsapp.style)} ${weightClass(resolvedCta.whatsapp.fontWeight)}`}
+              className={`flex w-full items-center justify-center gap-2 py-2.5 text-sm ${shapeClass(resolvedCta.whatsapp.style)} ${weightClass(resolvedCta.whatsapp.fontWeight)} ${fxClass(resolvedCta.whatsapp.effect)}`}
               style={{ backgroundColor: resolvedCta.whatsapp.bgColor || "#16a34a", color: resolvedCta.whatsapp.textColor || "#ffffff" }}
             >
               <svg className="h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="currentColor">

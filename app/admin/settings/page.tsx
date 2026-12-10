@@ -71,11 +71,11 @@ type SettingsData = {
   navbarDark: boolean;
   paymentMethods: PaymentMethod[];
   ctaButtons: {
-    addToCart: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
-    call: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
-    whatsapp: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
-    buyNow?: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; bgColor?: string; textColor?: string };
-    buyNow: { enabled: boolean; text: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold" };
+    addToCart: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; effect?: string; bgColor?: string; textColor?: string };
+    call: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; effect?: string; bgColor?: string; textColor?: string };
+    whatsapp: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; effect?: string; bgColor?: string; textColor?: string };
+    buyNow?: { enabled: boolean; text: string; mobileText?: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; effect?: string; bgColor?: string; textColor?: string };
+    buyNow: { enabled: boolean; text: string; style: "pill" | "rectangle"; fontWeight?: "normal" | "semibold" | "bold"; effect?: string };
   };
 };
 
@@ -708,6 +708,23 @@ export default function SettingsPage() {
                       <option value="normal">Regular</option>
                       <option value="semibold">Semi-bold</option>
                       <option value="bold">Bold</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs">Effect</Label>
+                    <select
+                      value={btn.effect || "none"}
+                      onChange={(e) => updateField("ctaButtons", { ...settings.ctaButtons, [key]: { ...btn, effect: e.target.value } })}
+                      disabled={!btn.enabled}
+                      className="h-8 w-full rounded-md border border-neutral-200 bg-white px-2 text-sm disabled:opacity-50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+                    >
+                      <option value="none">None</option>
+                      <option value="pulse">Pulse</option>
+                      <option value="shimmer">Shimmer (shine sweep)</option>
+                      <option value="glow">Glow</option>
+                      <option value="bounce">Bounce</option>
+                      <option value="lift">Lift on hover</option>
+                      <option value="ring">Ripple ring</option>
                     </select>
                   </div>
                   <div className="space-y-1 sm:col-span-1">

@@ -78,7 +78,7 @@ export function Gallery({
 
         {/* Mobile: thumbnails overlaid on the left edge of the image */}
         {safeImages.length > 1 && (
-          <div className="absolute left-2 top-1/2 z-10 flex max-h-[75%] -translate-y-1/2 flex-col gap-1.5 overflow-y-auto rounded-xl bg-black/25 p-1.5 backdrop-blur-sm lg:hidden">
+          <div className="absolute bottom-3 left-1/2 z-10 flex max-w-[92%] -translate-x-1/2 flex-row gap-1.5 overflow-x-auto rounded-xl bg-black/25 p-1.5 backdrop-blur-sm lg:hidden">
             {safeImages.map((image, index) => (
               <button
                 key={index}
@@ -109,7 +109,7 @@ export function Gallery({
         )}
 
         {safeImages.length > 1 ? (
-          <div className="absolute bottom-3 flex w-full justify-center md:bottom-[15%]">
+          <div className="absolute bottom-3 hidden w-full justify-center md:bottom-[15%] lg:flex">
             <div className="mx-auto flex h-10 items-center rounded-full border border-neutral-200 bg-white/90 text-neutral-900 shadow-lg backdrop-blur-sm md:h-11">
               <button
                 formAction={() => {

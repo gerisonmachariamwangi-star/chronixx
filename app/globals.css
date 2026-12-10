@@ -272,3 +272,50 @@ html::-webkit-scrollbar,
 body::-webkit-scrollbar {
   display: none;
 }
+
+/* ===== CTA button effects ===== */
+.cta-fx-pulse { animation: cta-pulse 1.8s ease-in-out infinite; }
+@keyframes cta-pulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.04); } }
+
+.cta-fx-glow { animation: cta-glow 2s ease-in-out infinite; }
+@keyframes cta-glow {
+  0%, 100% { box-shadow: 0 0 6px 0 rgba(212, 175, 55, 0.35); }
+  50% { box-shadow: 0 0 18px 4px rgba(212, 175, 55, 0.75); }
+}
+
+.cta-fx-bounce { animation: cta-bounce 2.2s ease infinite; }
+@keyframes cta-bounce {
+  0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
+  60% { transform: translateY(-3px); }
+}
+
+.cta-fx-lift { transition: transform 0.2s ease, box-shadow 0.2s ease; }
+.cta-fx-lift:hover { transform: translateY(-2px); box-shadow: 0 8px 18px rgba(0, 0, 0, 0.25); }
+.cta-fx-lift:active { transform: translateY(0); }
+
+.cta-fx-ring { animation: cta-ring 2s ease-out infinite; }
+@keyframes cta-ring {
+  0% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.55); }
+  70% { box-shadow: 0 0 0 12px rgba(212, 175, 55, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(212, 175, 55, 0); }
+}
+
+.cta-fx-shimmer { position: relative; overflow: hidden; }
+.cta-fx-shimmer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 50%;
+  height: 100%;
+  background: linear-gradient(120deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+  transform: skewX(-20deg);
+  animation: cta-shine 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+@keyframes cta-shine { 0% { left: -75%; } 60%, 100% { left: 130%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  [class*="cta-fx-"], [class*="cta-fx-"]::after { animation: none !important; }
+}
