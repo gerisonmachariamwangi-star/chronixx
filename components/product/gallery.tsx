@@ -76,6 +76,38 @@ export function Gallery({
           />
         )}
 
+        {/* Mobile: thumbnails overlaid on the left edge of the image */}
+        {safeImages.length > 1 && (
+          <div className="absolute left-2 top-1/2 z-10 flex max-h-[75%] -translate-y-1/2 flex-col gap-1.5 overflow-y-auto rounded-xl bg-black/25 p-1.5 backdrop-blur-sm lg:hidden">
+            {safeImages.map((image, index) => (
+              <button
+                key={index}
+                type="submit"
+                formAction={() => {
+                  const newState = updateImage(index.toString());
+                  updateURL(newState);
+                }}
+                className={clsx(
+                  "relative h-11 w-11 shrink-0 overflow-hidden rounded-md border-2 transition-all",
+                  index === safeImageIndex
+                    ? "border-white opacity-100"
+                    : "border-transparent opacity-70"
+                )}
+                aria-label={`View image ${index + 1}`}
+              >
+                <Image
+                  src={image.src}
+                  alt={image.altText}
+                  fill
+                  sizes="44px"
+                  className="object-cover"
+                  unoptimized
+                />
+              </button>
+            ))}
+          </div>
+        )}
+
         {safeImages.length > 1 ? (
           <div className="absolute bottom-3 flex w-full justify-center md:bottom-[15%]">
             <div className="mx-auto flex h-10 items-center rounded-full border border-neutral-200 bg-white/90 text-neutral-900 shadow-lg backdrop-blur-sm md:h-11">

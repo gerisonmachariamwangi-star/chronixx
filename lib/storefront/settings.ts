@@ -87,6 +87,8 @@ const defaultSettings = {
   deliveryRegions: [] as string[],
   logoUrl: "",
   logoIconUrl: "",
+  logoHeightMobile: 48,
+  logoHeightDesktop: 56,
   faviconUrl: "",
   showLogoIcon: true,
   primaryColor: "#2563eb",

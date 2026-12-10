@@ -170,7 +170,11 @@ export function Navbar({
                 <img
                   src={settings.logoUrl}
                   alt={settings.storeName}
-                  className="h-12 w-auto max-w-[200px] object-contain md:h-14 md:max-w-[240px]"
+                  className="h-[var(--logo-h-m)] w-auto max-w-[260px] object-contain md:h-[var(--logo-h-d)] md:max-w-[320px]"
+                  style={{
+                    "--logo-h-m": `${settings.logoHeightMobile || 48}px`,
+                    "--logo-h-d": `${settings.logoHeightDesktop || 56}px`,
+                  } as React.CSSProperties}
                 />
               ) : (
                 <>

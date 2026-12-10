@@ -103,6 +103,8 @@ const defaultSettings: SettingsData = {
   deliveryRegions: "",
   logoUrl: "",
   logoIconUrl: "",
+  logoHeightMobile: 48,
+  logoHeightDesktop: 56,
   faviconUrl: "",
   showLogoIcon: true,
   primaryColor: "#2563eb",
@@ -812,6 +814,28 @@ export default function SettingsPage() {
             {uploadingLogo && (
               <p className="text-xs text-neutral-500">Uploading logo...</p>
             )}
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="space-y-2">
+              <Label>Logo height on mobile (px)</Label>
+              <Input
+                type="number"
+                min={24}
+                max={120}
+                value={settings.logoHeightMobile ?? 48}
+                onChange={(e) => updateField("logoHeightMobile", Number(e.target.value))}
+              />
+            </div>
+            <div className="space-y-2">
+              <Label>Logo height on desktop (px)</Label>
+              <Input
+                type="number"
+                min={24}
+                max={160}
+                value={settings.logoHeightDesktop ?? 56}
+                onChange={(e) => updateField("logoHeightDesktop", Number(e.target.value))}
+              />
+            </div>
           </div>
           <div className="space-y-2">
             <Label>Logo icon URL</Label>
