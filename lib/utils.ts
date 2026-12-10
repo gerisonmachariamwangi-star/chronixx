@@ -26,6 +26,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 const CLOUDINARY_MARKER = "/image/upload/";
+const MEDIA_BASE = `${process.env.NEXT_PUBLIC_SITE_URL || "https://www.crown-dial.store"}/media`;
 
 /**
  * Injects Cloudinary delivery/optimization transformations into a Cloudinary
@@ -41,6 +42,7 @@ export function getCloudinaryUrl(
   options: { width?: number } = {},
 ): string {
   if (!url) return "";
+  url = url.replace(/^https?:\/\/res\.cloudinary\.com\/dgzypiwlo\//, `${MEDIA_BASE}/`);
   const idx = url.indexOf(CLOUDINARY_MARKER);
   if (idx === -1) return url;
 
