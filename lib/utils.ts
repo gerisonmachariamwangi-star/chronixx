@@ -4,7 +4,7 @@ import { twMerge } from "tailwind-merge";
 
 export const baseUrl = process.env.NEXT_PUBLIC_SITE_URL
   ? process.env.NEXT_PUBLIC_SITE_URL.replace(/\/$/, "")
-  : "https://crowndial.vercel.app";
+  : "https://www.crown-dial.store";
 
 export const createUrl = (
   pathname: string,
