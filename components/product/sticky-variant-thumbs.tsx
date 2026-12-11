@@ -49,7 +49,13 @@ export function StickyVariantThumbs({ product }: { product: Product }) {
   };
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-3">
+      <div className="max-w-[92px] shrink-0 leading-tight">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
+          Select {option.name}
+        </p>
+        <p className="mt-0.5 truncate text-xs font-bold text-neutral-900">{selectedName}</p>
+      </div>
       <div className="scrollbar-hide flex min-w-0 flex-1 gap-2 overflow-x-auto py-0.5">
         {(option.values || []).map((value) => {
           const img = imageFor(option.name, value.name);
@@ -93,11 +99,6 @@ export function StickyVariantThumbs({ product }: { product: Product }) {
           );
         })}
       </div>
-      {selectedName && (
-        <span className="max-w-[35%] shrink-0 truncate text-xs font-semibold text-neutral-800">
-          {selectedName}
-        </span>
-      )}
     </div>
   );
 }
