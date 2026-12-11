@@ -52,7 +52,7 @@ export function StickyVariantThumbs({ product }: { product: Product }) {
     <div className="flex items-center gap-3">
       <div className="max-w-[92px] shrink-0 leading-tight">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
-          Select {option.name}
+          Selected variant:
         </p>
         <p className="mt-0.5 truncate text-xs font-bold text-neutral-900">{selectedName}</p>
       </div>
