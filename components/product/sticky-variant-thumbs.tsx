@@ -49,14 +49,14 @@ export function StickyVariantThumbs({ product }: { product: Product }) {
   };
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="max-w-[92px] shrink-0 leading-tight">
+    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2">
+      <div className="min-w-0 leading-tight">
         <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-neutral-500">
           Selected variant:
         </p>
         <p className="mt-0.5 truncate text-xs font-bold text-neutral-900">{selectedName}</p>
       </div>
-      <div className="scrollbar-hide flex min-w-0 flex-1 gap-2 overflow-x-auto py-0.5 [&>button:first-child]:ml-auto [&>button:last-child]:mr-auto">
+      <div className="scrollbar-hide flex max-w-[172px] gap-2 overflow-x-auto py-0.5">
         {(option.values || []).map((value) => {
           const img = imageFor(option.name, value.name);
           const isActive = selectedName === value.name;
