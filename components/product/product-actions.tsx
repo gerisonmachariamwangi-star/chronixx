@@ -59,17 +59,14 @@ export function ProductActions({
   useEffect(() => {
     const el = ctaRef.current;
     if (!el) return;
-    let hasScrolled = false;
-    const onScroll = () => { hasScrolled = true; };
-    window.addEventListener("scroll", onScroll, { once: true });
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (hasScrolled) setStickyVisible(!entry.isIntersecting);
+        setStickyVisible(entry.intersectionRatio < 0.98);
       },
-      { threshold: 0 }
+      { threshold: [0, 0.98] }
     );
     observer.observe(el);
-    return () => { observer.disconnect(); window.removeEventListener("scroll", onScroll); };
+    return () => { observer.disconnect(); };
   }, []);
 
   const handleAdd = () => {
