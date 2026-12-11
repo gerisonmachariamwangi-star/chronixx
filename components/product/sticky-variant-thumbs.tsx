@@ -56,7 +56,7 @@ export function StickyVariantThumbs({ product }: { product: Product }) {
         </p>
         <p className="mt-0.5 truncate text-xs font-bold text-neutral-900">{selectedName}</p>
       </div>
-      <div className="scrollbar-hide flex min-w-0 flex-1 gap-2 overflow-x-auto py-0.5">
+      <div className="scrollbar-hide flex min-w-0 flex-1 gap-2 overflow-x-auto py-0.5 [&>button:first-child]:ml-auto [&>button:last-child]:mr-auto">
         {(option.values || []).map((value) => {
           const img = imageFor(option.name, value.name);
           const isActive = selectedName === value.name;
