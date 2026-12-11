@@ -145,13 +145,11 @@ export default function CartModal({ navbarDark }: { navbarDark?: boolean }) {
                   <p className="mt-6 text-center text-2xl font-bold text-neutral-900">
                     Your cart is empty.
                   </p>
-                  <Link
-                    href="/shop"
-                    onClick={closeCart}
+                  <button type="button" onClick={closeCart}
                     className={`mt-6 bg-blue-600 px-6 py-3 text-sm text-white transition hover:bg-blue-700 ${ctaStyle.shape} ${ctaStyle.weight}`}
                   >
-                    Continue Shopping
-                  </Link>
+                        Continue Shopping
+                      </button>
                 </div>
               ) : (
                 <div className="flex h-full flex-col justify-between overflow-hidden">
@@ -320,14 +318,12 @@ export default function CartModal({ navbarDark }: { navbarDark?: boolean }) {
                         <Lock className="h-4 w-4" />
                         PROCEED TO CHECKOUT
                       </button>
-                      <Link
-                        href="/shop"
-                        onClick={closeCart}
+                      <button type="button" onClick={closeCart}
                         style={{ color: ctaStyle.bgColor }}
-                        className="block text-center text-sm font-medium hover:underline pt-1"
+                        className="block w-full text-center text-sm font-medium hover:underline pt-1"
                       >
                         Continue Shopping →
-                      </Link>
+                      </button>
                     </div>
                   </div>
                 </div>
