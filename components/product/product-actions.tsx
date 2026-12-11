@@ -5,6 +5,7 @@ import { baseUrl } from "lib/utils";
 import clsx from "clsx";
 import { useCart } from "components/cart/cart-context";
 import { useProduct } from "components/product/product-context";
+import { StickyVariantThumbs } from "components/product/sticky-variant-thumbs";
 import { Product, ProductVariant } from "lib/sfcc/types";
 import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
@@ -272,6 +273,7 @@ export function ProductActions({
             {/* Mobile sticky bar */}
       {(phone || storePhoneClean) && stickyVisible && (
         <div className="fixed inset-x-0 bottom-0 z-50 flex flex-col gap-1.5 border-t border-neutral-200 bg-white/95 px-3 py-2 shadow-[0_-8px_24px_rgba(0,0,0,0.12)] backdrop-blur supports-[padding:max(0px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))] md:hidden">
+          <StickyVariantThumbs product={product} />
           {/* Row 1: Call icon + Add to Cart + Buy Now */}
           <div className="flex items-center gap-2">
             {storePhoneClean && resolvedCta.call.enabled && (
