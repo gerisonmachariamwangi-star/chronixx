@@ -116,7 +116,6 @@ export function ProductActions({
       params.set(key, value);
     }
   });
-  if (state.image) params.set("image", state.image);
   const search = params.toString();
   const productUrl = typeof window !== "undefined"
     ? `${window.location.origin}/product/${product.handle}${search ? `?${search}` : ""}`

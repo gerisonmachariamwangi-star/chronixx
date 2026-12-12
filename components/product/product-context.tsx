@@ -8,6 +8,7 @@ import React, {
   useEffect,
   useMemo,
   useOptimistic,
+  useState,
 } from "react";
 
 type ProductState = {
@@ -30,17 +31,24 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
   const getInitialState = () => {
     const params: ProductState = {};
     for (const [key, value] of searchParams.entries()) {
-      params[key] = value;
+      if (key !== "image") params[key] = value;
     }
     return params;
   };
 
-  const [state, setOptimisticState] = useOptimistic(
+  const [optimisticState, setOptimisticState] = useOptimistic(
     getInitialState(),
     (prevState: ProductState, update: ProductState) => ({
       ...prevState,
       ...update,
     }),
+  );
+
+  // The selected gallery image lives in plain state, not in the URL
+  const [image, setImage] = useState<string | undefined>(undefined);
+  const state = useMemo<ProductState>(
+    () => (image === undefined ? optimisticState : { ...optimisticState, image }),
+    [optimisticState, image],
   );
 
   // Sync URL params into state on client mount so shared links preserve variant selection
@@ -49,7 +57,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
     const urlParams = new URLSearchParams(window.location.search);
     const params: ProductState = {};
     for (const [key, value] of urlParams.entries()) {
-      params[key] = value;
+      if (key !== "image") params[key] = value;
     }
         if (Object.keys(params).length > 0) {
       startTransition(() => setOptimisticState(params));
@@ -64,7 +72,7 @@ export function ProductProvider({ children }: { children: React.ReactNode }) {
 
   const updateImage = (index: string) => {
     const newState = { image: index };
-    startTransition(() => setOptimisticState(newState));
+    setImage(index);
     return { ...state, ...newState };
   };
 
@@ -99,13 +107,11 @@ export function useUpdateURL() {
     return (state: ProductState, useReplace = true) => {
     const newParams = new URLSearchParams(window.location.search);
     Object.entries(state).forEach(([key, value]) => {
-      newParams.set(key, value);
+      if (key !== "image") newParams.set(key, value);
     });
+    newParams.delete("image");
 
-    // Keep the image parameter in the URL so the gallery's selected image
-    // survives URL-driven re-renders/navigation. Without it, state gets
-    // re-initialized from the URL without an image and the gallery snaps
-    // back to the first/featured image after a variant selection.
+    // The image index is kept in provider state, not in the URL.
     const url = `?${newParams.toString()}`;
     const options = { scroll: false };
 
