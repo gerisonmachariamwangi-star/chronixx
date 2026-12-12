@@ -218,6 +218,12 @@ export default async function ProductPage(props: {
                       src: image.url,
                       altText: image.altText,
                     }))}
+                    variants={(product.variants || [])
+                      .filter((v) => v.image?.url)
+                      .map((v) => ({
+                        image: v.image!.url,
+                        options: (v.selectedOptions || []).map((o) => ({ name: o.name, value: o.value })),
+                      }))}
                   />
                 </Suspense>
               </div>
@@ -538,6 +544,12 @@ export default async function ProductPage(props: {
                       src: image.url,
                       altText: image.altText,
                     }))}
+                    variants={(product.variants || [])
+                      .filter((v) => v.image?.url)
+                      .map((v) => ({
+                        image: v.image!.url,
+                        options: (v.selectedOptions || []).map((o) => ({ name: o.name, value: o.value })),
+                      }))}
                   />
                 </Suspense>
               </div>

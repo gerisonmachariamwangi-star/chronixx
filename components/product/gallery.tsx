@@ -5,12 +5,19 @@ import { clsx } from "clsx";
 import { useProduct, useUpdateURL } from "components/product/product-context";
 import Image from "next/image";
 
+type GalleryVariant = {
+  image: string;
+  options: { name: string; value: string }[];
+};
+
 export function Gallery({
   images,
+  variants,
 }: {
   images: { src: string; altText: string }[];
+  variants?: GalleryVariant[];
 }) {
-  const { state, updateImage } = useProduct();
+  const { state, updateImage, updateOption } = useProduct();
   const updateURL = useUpdateURL();
   const imageIndex = state.image ? parseInt(state.image) : 0;
     // Defensive: tolerate missing/empty image arrays (e.g. products with no media).
@@ -25,6 +32,27 @@ export function Gallery({
   const previousImageIndex =
     safeImageIndex === 0 ? safeImages.length - 1 : safeImageIndex - 1;
 
+  // Clicking a picture that belongs to a variant selects that variant.
+  const selectImage = (index: number) => {
+    const next = { ...state, image: index.toString() };
+    updateImage(index.toString());
+    const src = safeImages[index]?.src;
+    const candidates = (variants || []).filter((v) => v.image === src);
+    const matches = (v: GalleryVariant) =>
+      v.options.every((o) => state[o.name.toLowerCase()] === o.value);
+    if (candidates.length > 0 && !candidates.some(matches)) {
+      const score = (v: GalleryVariant) =>
+        v.options.filter((o) => state[o.name.toLowerCase()] === o.value).length;
+      const best = candidates.reduce((a, b) => (score(b) > score(a) ? b : a));
+      best.options.forEach((o) => {
+        const key = o.name.toLowerCase();
+        next[key] = o.value;
+        updateOption(key, o.value);
+      });
+    }
+    updateURL(next);
+  };
+
   const buttonClassName =
     "flex h-full items-center justify-center px-5 text-neutral-700 transition-all ease-in-out hover:scale-110 hover:text-black md:px-6";
 
@@ -38,8 +66,7 @@ export function Gallery({
                       key={index}
                       type="submit"
                       formAction={() => {
-                        const newState = updateImage(index.toString());
-                        updateURL(newState);
+                        selectImage(index);
                       }}
                       className={clsx(
                         "relative aspect-square w-full shrink-0 overflow-hidden rounded-lg border-2 transition-all",
@@ -84,8 +111,7 @@ export function Gallery({
                 key={index}
                 type="submit"
                 formAction={() => {
-                  const newState = updateImage(index.toString());
-                  updateURL(newState);
+                  selectImage(index);
                 }}
                 className={clsx(
                   "relative h-11 w-11 shrink-0 overflow-hidden rounded-md border-2 transition-all",
@@ -113,8 +139,7 @@ export function Gallery({
             <div className="mx-auto flex h-10 items-center rounded-full border border-neutral-200 bg-white/90 text-neutral-900 shadow-lg backdrop-blur-sm md:h-11">
               <button
                 formAction={() => {
-                  const newState = updateImage(previousImageIndex.toString());
-                  updateURL(newState);
+                  selectImage(previousImageIndex);
                 }}
                 aria-label="Previous product image"
                 className={buttonClassName}
@@ -124,8 +149,7 @@ export function Gallery({
               <div className="mx-1 h-6 w-px bg-neutral-300"></div>
               <button
                 formAction={() => {
-                  const newState = updateImage(nextImageIndex.toString());
-                  updateURL(newState);
+                  selectImage(nextImageIndex);
                 }}
                 aria-label="Next product image"
                 className={buttonClassName}
