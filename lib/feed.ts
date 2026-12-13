@@ -267,3 +267,41 @@ export function formatFacebookXml(products: FeedProduct[]): string {
   </channel>
 </rss>`;
 }
+
+function truncate(s: string, max: number): string {
+  return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s;
+}
+
+export function formatTikTokXml(products: FeedProduct[]): string {
+  const items = products
+    .filter((p) => p.id && p.imageLink && p.price > 0)
+    .map((p) => {
+      const onSale = !!p.comparePrice && p.comparePrice > p.price;
+      const regular = onSale ? (p.comparePrice as number) : p.price;
+      return `
+    <item>
+      <sku_id>${escapeXml(p.id)}</sku_id>
+      ${p.itemGroupId ? `<item_group_id>${escapeXml(p.itemGroupId)}</item_group_id>` : ""}
+      <title>${escapeXml(truncate(p.title, 150))}</title>
+      <description>${escapeXml(truncate(p.description || p.title, 5000))}</description>
+      <availability>${p.availability}</availability>
+      <condition>${p.condition}</condition>
+      <price>${regular.toFixed(2)} KES</price>
+      ${onSale ? `<sale_price>${p.price.toFixed(2)} KES</sale_price>` : ""}
+      <link>${escapeXml(p.link)}</link>
+      <image_link>${escapeXml(p.imageLink)}</image_link>
+      <brand>${escapeXml(p.brand || "Crown & Dial")}</brand>
+    </item>`;
+    })
+    .join("");
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+  <channel>
+    <title>Crown &amp; Dial</title>
+    <link>${baseUrl}</link>
+    <description>Product feed for TikTok Catalog</description>
+    ${items}
+  </channel>
+</rss>`;
+}
