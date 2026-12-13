@@ -45,6 +45,7 @@ const defaultSettings = {
   heroButtonLink: "",
   heroBgColor: "#f5f5dc",
   facebookPixelId: "",
+  tiktokPixelId: "",
   scripts: [],
   // Navbar theme: false = light, true = dark
   navbarDark: false,

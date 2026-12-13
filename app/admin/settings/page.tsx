@@ -67,6 +67,7 @@ type SettingsData = {
   heroButtonLink: string;
   heroBgColor: string;
   facebookPixelId: string;
+  tiktokPixelId: string;
   scripts: ScriptSnippet[];
   navbarDark: boolean;
   paymentMethods: PaymentMethod[];
@@ -122,6 +123,7 @@ const defaultSettings: SettingsData = {
   heroButtonLink: "",
   heroBgColor: "#f5f5dc",
   facebookPixelId: "",
+  tiktokPixelId: "",
   scripts: [],
   navbarDark: false,
   ctaButtons: {
@@ -197,6 +199,7 @@ export default function SettingsPage() {
             shopMetaTitle: data.shopMetaTitle ?? "",
             shopMetaDescription: data.shopMetaDescription ?? "",
             facebookPixelId: data.facebookPixelId ?? "",
+            tiktokPixelId: data.tiktokPixelId ?? "",
             deliveryRegions: Array.isArray(data.deliveryRegions)
               ? data.deliveryRegions.join(", ")
               : data.deliveryRegions || "",
@@ -1216,6 +1219,25 @@ export default function SettingsPage() {
               <p className="text-xs text-neutral-500">
                 Enter only the numeric Pixel ID. Do not paste the full Meta
                 Pixel script here.
+              </p>
+            </div>
+          </div>
+
+          <div className="rounded-lg border border-neutral-200 p-4 dark:border-neutral-700">
+            <div className="space-y-2">
+              <Label>TikTok Pixel ID</Label>
+              <Input
+                value={settings.tiktokPixelId}
+                onChange={(e) =>
+                  updateField(
+                    "tiktokPixelId",
+                    e.target.value.replace(/[^A-Za-z0-9]/g, "").toUpperCase(),
+                  )
+                }
+                placeholder="CXXXXXXXXXXXXXXXXXXX"
+              />
+              <p className="text-xs text-neutral-500">
+                Enter only the Pixel ID. Do not paste the TikTok script here.
               </p>
             </div>
           </div>

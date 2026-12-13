@@ -4,6 +4,7 @@ import { AnnouncementBar } from "components/layout/announcement-bar";
 import Footer from "components/layout/footer";
 import { Navbar } from "components/layout/navbar";
 import { MetaPixel } from "components/meta-pixel/meta-pixel";
+import { TikTokPixel } from "components/tiktok-pixel/tiktok-pixel";
 import { getAllCategories } from "lib/storefront/categories";
 import { getMenu } from "lib/storefront/content";
 import { getStoreSettings, ScriptSnippet } from "lib/storefront/settings";
@@ -121,6 +122,8 @@ export default async function StorefrontLayout({
       <BodyStartScripts scripts={settings.scripts} />
 
       <MetaPixel pixelId={settings.facebookPixelId} />
+
+      <TikTokPixel pixelId={settings.tiktokPixelId} />
 
       <HeadScripts scripts={settings.scripts} />
 

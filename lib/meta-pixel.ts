@@ -1,3 +1,5 @@
+import { toTikTokParams, trackTikTokEvent } from "lib/tiktok-pixel";
+
 // Safe Meta Pixel event helper
 // The pixel base code is injected via custom scripts in the admin panel;
 // this helper just fires the standard e-commerce events.
@@ -42,6 +44,7 @@ export function trackViewContent(params: {
     value: formatValue(params.value),
     currency: sanitizeCurrency(params.currency),
   });
+  trackTikTokEvent("ViewContent", toTikTokParams({ ...params, value: formatValue(params.value), currency: sanitizeCurrency(params.currency) }));
 }
 
 export function trackAddToCart(params: {
@@ -56,6 +59,7 @@ export function trackAddToCart(params: {
     value: formatValue(params.value),
     currency: sanitizeCurrency(params.currency),
   });
+  trackTikTokEvent("AddToCart", toTikTokParams({ ...params, value: formatValue(params.value), currency: sanitizeCurrency(params.currency) }));
 }
 
 export function trackInitiateCheckout(params: {
@@ -70,6 +74,7 @@ export function trackInitiateCheckout(params: {
     value: formatValue(params.value),
     currency: sanitizeCurrency(params.currency),
   });
+  trackTikTokEvent("InitiateCheckout", toTikTokParams({ ...params, value: formatValue(params.value), currency: sanitizeCurrency(params.currency) }));
 }
 
 export function trackPurchase(params: {
@@ -85,4 +90,5 @@ export function trackPurchase(params: {
     value: formatValue(params.value),
     currency: sanitizeCurrency(params.currency),
   });
+  trackTikTokEvent("CompletePayment", toTikTokParams({ ...params, value: formatValue(params.value), currency: sanitizeCurrency(params.currency) }), params.order_id ? `purchase-${params.order_id}` : undefined);
 }

@@ -106,6 +106,7 @@ const defaultSettings = {
   heroButtonLink: "",
   heroBgColor: "#f5f5dc",
   facebookPixelId: "",
+  tiktokPixelId: "",
   googleSiteVerification: "",
   scripts: [] as ScriptSnippet[],
   navbarDark: false,
