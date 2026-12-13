@@ -19,6 +19,36 @@ export type TikTokEvent =
   | "InitiateCheckout"
   | "CompletePayment";
 
+let customer: { email?: string; phone?: string } = {};
+
+function toE164(raw: string): string | undefined {
+  let d = raw.replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = "254" + d.slice(1);
+  else if (d.length === 9) d = "254" + d;
+  return d.length >= 11 && d.length <= 15 ? "+" + d : undefined;
+}
+
+// Call before firing a Purchase. The browser pixel hashes these itself;
+// the server route hashes them before sending to TikTok.
+export function setTikTokCustomer(c: { email?: unknown; phone?: unknown }) {
+  const email = typeof c.email === "string" ? c.email.trim() : "";
+  const phone = typeof c.phone === "string" ? c.phone.trim() : "";
+  customer = { email: email || undefined, phone: phone || undefined };
+  try {
+    const w = window as unknown as {
+      ttq?: { identify?: (p: Record<string, unknown>) => void };
+    };
+    const e164 = phone ? toE164(phone) : undefined;
+    if ((email || e164) && w.ttq?.identify) {
+      w.ttq.identify({
+        ...(email ? { email } : {}),
+        ...(e164 ? { phone_number: e164 } : {}),
+      });
+    }
+  } catch {}
+}
+
 type CommonParams = {
   content_ids: string[];
   value: number;
@@ -86,6 +116,8 @@ export function trackTikTokEvent(
       url: window.location.href,
       ttp: getCookie("_ttp"),
       ttclid: getClickId(),
+      email: customer.email,
+      phone: customer.phone,
     });
     if (navigator.sendBeacon) {
       navigator.sendBeacon(

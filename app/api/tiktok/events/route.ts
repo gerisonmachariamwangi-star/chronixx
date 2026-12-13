@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { createHash } from "crypto";
 import { getStoreSettings } from "lib/storefront/settings";
 
 export const dynamic = "force-dynamic";
@@ -8,6 +9,24 @@ const ALLOWED = new Set(["ViewContent", "AddToCart", "InitiateCheckout", "Comple
 
 function str(v: unknown, max: number): string | undefined {
   return typeof v === "string" && v.length > 0 && v.length <= max ? v : undefined;
+}
+
+const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
+
+function hashEmail(v: unknown): string | undefined {
+  const e = str(v, 200)?.trim().toLowerCase();
+  return e && e.includes("@") ? sha256(e) : undefined;
+}
+
+function hashPhone(v: unknown): string | undefined {
+  const raw = str(v, 40);
+  if (!raw) return undefined;
+  let d = raw.replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("0")) d = "254" + d.slice(1);
+  else if (d.length === 9) d = "254" + d;
+  if (d.length < 11 || d.length > 15) return undefined;
+  return sha256("+" + d);
 }
 
 export async function POST(req: NextRequest) {
@@ -77,6 +96,8 @@ export async function POST(req: NextRequest) {
           user_agent: req.headers.get("user-agent") || undefined,
           ttp: str(body.ttp, 200),
           ttclid: str(body.ttclid, 300),
+          email: hashEmail(body.email),
+          phone: hashPhone(body.phone),
         },
         page: { url: str(body.url, 2000) },
         properties: {

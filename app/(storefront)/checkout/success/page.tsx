@@ -3,6 +3,7 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { trackPurchase } from "lib/meta-pixel";
+import { setTikTokCustomer } from "lib/tiktok-pixel";
 import { CircleCheck, ShoppingBag } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
@@ -61,6 +62,10 @@ function CheckoutContent() {
               })
               .filter(Boolean);
             const numItems = data.items.reduce((sum: number, item: any) => sum + (item.quantity || 0), 0);
+            setTikTokCustomer({
+              email: data.email || data.customerEmail || data.shippingAddress?.email,
+              phone: data.shippingAddress?.phone || data.phone || data.customerPhone,
+            });
             trackPurchase({
               content_ids: contentIds,
               content_type: "product",
