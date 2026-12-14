@@ -75,7 +75,7 @@ export async function getFeedProducts(): Promise<FeedProduct[]> {
   for (const doc of products) {
     const parentId = doc._id.toString();
     const baseTitle = doc.name || "";
-    const description = (doc.description || "").replace(/<[^>]*>/g, "").trim();
+    const description = (doc.description || "").replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
     const baseLink = `${baseUrl}/product/${doc.slug}`;
     const baseImage = doc.images?.[0] || "";
     const basePrice = doc.salePrice || doc.price || doc.regularPrice || 0;
@@ -272,6 +272,24 @@ function truncate(s: string, max: number): string {
   return s.length > max ? s.slice(0, max - 1).trimEnd() + "…" : s;
 }
 
+// 'Title - SELECT COLOR:: Gold' -> 'Title - Gold'
+function cleanTitle(t: string): string {
+  const i = t.lastIndexOf(" - ");
+  if (i < 0) return t;
+  const variant = t
+    .slice(i + 3)
+    .split("/")
+    .map((part) => (part.includes("::") ? part.split("::").slice(1).join("::") : part).trim())
+    .filter(Boolean)
+    .join(" / ");
+  return variant ? `${t.slice(0, i)} - ${variant}` : t.slice(0, i);
+}
+
+// TikTok accepts only .jpg/.jpeg/.png links; Cloudinary converts by extension.
+function tiktokImage(url: string): string {
+  return url.replace(/\.(avif|webp|gif)$/i, ".jpg");
+}
+
 export function formatTikTokXml(products: FeedProduct[]): string {
   const items = products
     .filter((p) => p.id && p.imageLink && p.price > 0)
@@ -282,14 +300,14 @@ export function formatTikTokXml(products: FeedProduct[]): string {
     <item>
       <sku_id>${escapeXml(p.id)}</sku_id>
       ${p.itemGroupId ? `<item_group_id>${escapeXml(p.itemGroupId)}</item_group_id>` : ""}
-      <title>${escapeXml(truncate(p.title, 150))}</title>
+      <title>${escapeXml(truncate(cleanTitle(p.title), 150))}</title>
       <description>${escapeXml(truncate(p.description || p.title, 5000))}</description>
       <availability>${p.availability}</availability>
       <condition>${p.condition}</condition>
       <price>${regular.toFixed(2)} KES</price>
       ${onSale ? `<sale_price>${p.price.toFixed(2)} KES</sale_price>` : ""}
       <link>${escapeXml(p.link)}</link>
-      <image_link>${escapeXml(p.imageLink)}</image_link>
+      <image_link>${escapeXml(tiktokImage(p.imageLink))}</image_link>
       <brand>${escapeXml(p.brand || "Crown & Dial")}</brand>
       <google_product_category>Apparel &amp; Accessories &gt; Jewelry &gt; Watches</google_product_category>
       ${p.category ? `<product_type>${escapeXml(p.category)}</product_type>` : ""}
