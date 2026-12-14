@@ -279,7 +279,7 @@ function cleanTitle(t: string): string {
   const variant = t
     .slice(i + 3)
     .split("/")
-    .map((part) => (part.includes("::") ? part.split("::").slice(1).join("::") : part).trim())
+    .map((part) => part.replace(/^[^:]*:+\s*/, "").trim())
     .filter(Boolean)
     .join(" / ");
   return variant ? `${t.slice(0, i)} - ${variant}` : t.slice(0, i);
