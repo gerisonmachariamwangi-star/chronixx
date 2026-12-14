@@ -311,6 +311,8 @@ export function formatTikTokXml(products: FeedProduct[]): string {
       <brand>${escapeXml(p.brand || "Crown & Dial")}</brand>
       <google_product_category>Apparel &amp; Accessories &gt; Jewelry &gt; Watches</google_product_category>
       ${p.category ? `<product_type>${escapeXml(p.category)}</product_type>` : ""}
+      <google_product_category>Apparel &amp; Accessories &gt; Jewelry &gt; Watches</google_product_category>
+      ${p.category ? `<product_type>${escapeXml(p.category)}</product_type>` : ""}
     </item>`;
     })
     .join("");
