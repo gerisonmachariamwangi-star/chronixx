@@ -46,6 +46,7 @@ const defaultSettings = {
   heroBgColor: "#f5f5dc",
   facebookPixelId: "",
   tiktokPixelId: "",
+  showReviews: true,
   scripts: [],
   // Navbar theme: false = light, true = dark
   navbarDark: false,

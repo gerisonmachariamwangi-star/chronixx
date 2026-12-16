@@ -68,6 +68,7 @@ type SettingsData = {
   heroBgColor: string;
   facebookPixelId: string;
   tiktokPixelId: string;
+  showReviews: boolean;
   scripts: ScriptSnippet[];
   navbarDark: boolean;
   paymentMethods: PaymentMethod[];
@@ -124,6 +125,7 @@ const defaultSettings: SettingsData = {
   heroBgColor: "#f5f5dc",
   facebookPixelId: "",
   tiktokPixelId: "",
+  showReviews: true,
   scripts: [],
   navbarDark: false,
   ctaButtons: {
@@ -200,6 +202,7 @@ export default function SettingsPage() {
             shopMetaDescription: data.shopMetaDescription ?? "",
             facebookPixelId: data.facebookPixelId ?? "",
             tiktokPixelId: data.tiktokPixelId ?? "",
+            showReviews: data.showReviews ?? true,
             deliveryRegions: Array.isArray(data.deliveryRegions)
               ? data.deliveryRegions.join(", ")
               : data.deliveryRegions || "",
@@ -898,6 +901,17 @@ export default function SettingsPage() {
                 className="h-4 w-4 rounded border-neutral-300 text-blue-600 focus:ring-blue-500 dark:border-neutral-600 dark:bg-neutral-800"
               />
               Show logo icon in navbar
+            </label>
+          </div>
+          <div className="space-y-2">
+            <label className="flex items-center gap-2 text-sm">
+              <input
+                type="checkbox"
+                checked={settings.showReviews ?? true}
+                onChange={(e) => updateField("showReviews", e.target.checked)}
+                className="h-4 w-4 rounded border-neutral-300 text-blue-600 focus:ring-blue-500 dark:border-neutral-600 dark:bg-neutral-800"
+              />
+              Show product reviews and star ratings on the storefront
             </label>
           </div>
           <div className="space-y-2">

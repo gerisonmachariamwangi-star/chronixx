@@ -139,13 +139,13 @@ export default async function ProductPage(props: {
         "@type": "Brand",
         name: (product as any).brandName || product.title.split(" ")[0],
       },
-      aggregateRating: {
+      ...(settings.showReviews !== false ? { aggregateRating: {
         "@type": "AggregateRating",
         ratingValue: dummyRating,
         reviewCount: dummyReviewCount,
         bestRating: 5,
         worstRating: 1,
-      },
+      } } : {}),
       offers: variantOffers.length > 1
         ? {
             "@type": "AggregateOffer",
@@ -232,7 +232,7 @@ export default async function ProductPage(props: {
               {/* Breadcrumbs (Home > Category) appear above the title via ProductDescription */}
               <div className="bg-white px-3 pt-1.5 pb-3 border-t border-neutral-100">
                 <Suspense fallback={null}>
-                  <ProductDescription
+                  <ProductDescription showReviews={settings.showReviews !== false}
                     product={product}
                     compact
                     breadcrumbs={breadcrumbItems}
@@ -562,7 +562,7 @@ export default async function ProductPage(props: {
                                                                                                                 </div>
                                                                                                                 <div className="p-4 md:p-5 overflow-y-auto">
                                                                                                                   <Suspense fallback={null}>
-                                                                                                                    <ProductDescription product={product} breadcrumbs={breadcrumbItems} />
+                                                                                                                    <ProductDescription showReviews={settings.showReviews !== false} product={product} breadcrumbs={breadcrumbItems} />
                                                                                                                   </Suspense>
                                                                                                                 </div>
                                                                                                               </div>
@@ -728,7 +728,7 @@ export default async function ProductPage(props: {
               </div>
             </div>
           ) : null}
-          <ProductReviews productHandle={params.handle} />
+          {settings.showReviews !== false && <ProductReviews productHandle={params.handle} />}
           <RelatedProducts
             categoryId={product.categoryId}
             categorySlug={product.categorySlug}
