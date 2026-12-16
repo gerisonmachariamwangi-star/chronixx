@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
-const MODEL = "openrouter/auto";
+const MODEL = process.env.OPENROUTER_MODEL || "openrouter/auto";
 
 const SYSTEM_PROMPT = `You are an expert e-commerce copywriter and SEO specialist for a Kenyan online retail store. Your goal is to generate product content that is optimized to appear in Google AI Overviews and answer-based search results.
 
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
           { role: "user", content: rawText },
         ],
         temperature: 0.4,
-        max_tokens: 1800,
+        max_tokens: 4000,
       }),
     });
   } catch (error) {
@@ -199,6 +199,7 @@ export async function POST(req: NextRequest) {
   const resultObj = result as Record<string, unknown>;
   const choices = resultObj?.choices as Array<Record<string, unknown>> | undefined;
   const messageContent = choices?.[0]?.message;
+  const providerError = (resultObj?.error as { message?: string } | undefined)?.message;
 
   if (!messageContent || typeof (messageContent as Record<string, unknown>).content !== "string") {
     console.error(
@@ -206,13 +207,15 @@ export async function POST(req: NextRequest) {
       JSON.stringify(result).slice(0, 500)
     );
     return NextResponse.json(
-      { error: "AI service returned an unexpected response structure." },
+      { error: providerError ? `AI service: ${providerError}` : "AI service returned an unexpected response structure." },
       { status: 502 }
     );
   }
 
   const rawContent = (messageContent as Record<string, string>).content;
-  if (!rawContent) return;
+  if (!rawContent) {
+    return NextResponse.json({ error: "AI service returned an empty response. Please try again." }, { status: 502 });
+  }
 
   // 7. Extract JSON from the model's response
   let parsed: unknown;
